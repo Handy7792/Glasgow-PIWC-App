@@ -6,7 +6,7 @@ const bibleSettingsSchema = new Schema<IBibleSettings, BibleSettingsModel>(
     defaultVersionId: {
       type: Number,
       required: true,
-      default: 1, // KJV
+      default: 111, // NIV11 — accessible via API key
     },
     versions: [
       {
@@ -14,6 +14,8 @@ const bibleSettingsSchema = new Schema<IBibleSettings, BibleSettingsModel>(
         name: { type: String, required: true },
         abbreviation: { type: String, required: true },
         isActive: { type: Boolean, required: true, default: true },
+        booksCount: { type: Number, default: null },
+        deepLink: { type: String, default: null },
       },
     ],
   },

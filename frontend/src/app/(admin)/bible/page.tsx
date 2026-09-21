@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "sonner"
-import { CopyIcon, RefreshCw, Trash2, BookIcon, SmartphoneIcon } from "lucide-react"
+import { CopyIcon, RefreshCw, Trash2, SmartphoneIcon, RefreshCcw } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { BibleMobilePreview } from "@/components/bible-mobile-preview"
 
@@ -19,6 +19,7 @@ export default function BibleAdminPage() {
   const [cacheStats, setCacheStats] = useState<any>(null)
   const [testingConnection, setTestingConnection] = useState(false)
   const [clearingCache, setClearingCache] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [isMobilePreviewOpen, setIsMobilePreviewOpen] = useState(false)
   const [accessStatus, setAccessStatus] = useState<Record<number, 'loading' | true | false | null>>({})
 
@@ -83,25 +84,50 @@ export default function BibleAdminPage() {
     }
   }
 
+  const handleSyncVersions = async () => {
+    setSyncing(true)
+    try {
+      const res = await fetch(`${apiUrl}/bible/sync-versions`, { method: 'POST' }).then(r => r.json())
+      if (res.success) {
+        toast.success(res.message || 'Versions synced successfully')
+        // Refresh dashboard data to show updated version list
+        await fetchDashboardData()
+      } else {
+        toast.error('Sync failed: ' + (res.message || 'Unknown error'))
+      }
+    } catch (err) {
+      toast.error('Failed to sync versions from YouVersion API')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const handleVersionToggle = async (id: number, isActive: boolean) => {
     if (!settings) return;
-    const newVersions = settings.versions.map((v: any) => v.id === id ? { ...v, isActive } : v)
-    
+    // Optimistically update UI immediately
+    setSettings((prev: any) => ({
+      ...prev,
+      versions: prev.versions.map((v: any) => v.id === id ? { ...v, isActive } : v)
+    }))
+
     try {
+      // Send single-version patch — much safer than sending the whole array
       const res = await fetch(`${apiUrl}/bible/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ versions: newVersions })
+        body: JSON.stringify({ versionId: id, isActive })
       }).then(r => r.json())
 
       if (res.success) {
         setSettings(res.data)
-        toast.success('Version status updated')
+        toast.success(isActive ? 'Version enabled' : 'Version disabled')
       }
     } catch (err) {
       toast.error('Failed to update version status')
+      fetchDashboardData() // Revert on error
     }
   }
+
 
   const handleCheckAccess = async (versionId: number) => {
     setAccessStatus(prev => ({ ...prev, [versionId]: 'loading' }))
@@ -169,10 +195,13 @@ export default function BibleAdminPage() {
               )}
             </div>
             <div className="text-sm">
-              <span className="font-semibold">App Key:</span> Gg***Gy1R
+              <span className="font-semibold">Live Versions:</span> {health?.live_versions_count ?? '—'}
             </div>
             <div className="text-sm">
-              <span className="font-semibold">App Created:</span> 4 Jun 2026, 12:40
+              <span className="font-semibold">DB Versions:</span> {health?.db_versions_count ?? '—'}
+            </div>
+            <div className="text-sm">
+              <span className="font-semibold">Active:</span> {health?.active_versions_count ?? '—'}
             </div>
           </CardContent>
           <CardFooter>
@@ -211,21 +240,36 @@ export default function BibleAdminPage() {
           </CardFooter>
         </Card>
 
-        {/* Section 5: API Usage Stats */}
+        {/* Section: App Developer Info */}
         <Card>
           <CardHeader>
-            <CardTitle>Usage Stats</CardTitle>
-            <CardDescription>Bible reading analytics</CardDescription>
+            <CardTitle>App Developer Info</CardTitle>
+            <CardDescription>API endpoints for the mobile app</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-sm">
-              <span className="font-semibold">Requests Today:</span> 1,245
+            <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
+              <span className="truncate mr-2 font-mono">{apiUrl}/bible/versions</span>
+              <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/versions`)}>
+                <CopyIcon className="h-4 w-4" />
+              </Button>
             </div>
-            <div className="text-sm">
-              <span className="font-semibold">Most Read Book:</span> Psalms
+            <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
+              <span className="truncate mr-2 font-mono">{apiUrl}/bible/books?version=111</span>
+              <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books?version=111`)}>
+                <CopyIcon className="h-4 w-4" />
+              </Button>
             </div>
-            <div className="text-sm">
-              <span className="font-semibold">Most Used Version:</span> KJV
+            <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
+              <span className="truncate mr-2 font-mono">{apiUrl}/bible/books/GEN/chapters?version=111</span>
+              <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books/GEN/chapters?version=111`)}>
+                <CopyIcon className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
+              <span className="truncate mr-2 font-mono">{apiUrl}/bible/books/GEN/chapters/1?version=111</span>
+              <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books/GEN/chapters/1?version=111`)}>
+                <CopyIcon className="h-4 w-4" />
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -233,9 +277,18 @@ export default function BibleAdminPage() {
 
       {/* Section 2: Supported Versions */}
       <Card className="w-full mb-4">
-          <CardHeader>
-            <CardTitle>Supported Bible Versions</CardTitle>
-            <CardDescription>Manage available translations for the mobile app</CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle>Supported Bible Versions</CardTitle>
+              <CardDescription>
+                Manage available translations for the mobile app.
+                Versions are fetched live from YouVersion API — no code changes needed when new ones are added.
+              </CardDescription>
+            </div>
+            <Button variant="outline" onClick={handleSyncVersions} disabled={syncing} className="shrink-0">
+              <RefreshCcw className={`mr-2 h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Sync Versions'}
+            </Button>
           </CardHeader>
           <CardContent>
             <Table>
@@ -244,6 +297,7 @@ export default function BibleAdminPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>Abbr</TableHead>
                   <TableHead>ID</TableHead>
+                  <TableHead>Books</TableHead>
                   <TableHead>Active</TableHead>
                   <TableHead>Access</TableHead>
                 </TableRow>
@@ -254,6 +308,13 @@ export default function BibleAdminPage() {
                     <TableCell className="font-medium">{version.name}</TableCell>
                     <TableCell>{version.abbreviation}</TableCell>
                     <TableCell>{version.id}</TableCell>
+                    <TableCell>
+                      {version.booksCount ? (
+                        <Badge variant={version.booksCount === 66 ? 'outline' : 'secondary'} className="text-xs">
+                          {version.booksCount}
+                        </Badge>
+                      ) : '—'}
+                    </TableCell>
                     <TableCell>
                       <Checkbox 
                         checked={version.isActive} 
@@ -281,7 +342,7 @@ export default function BibleAdminPage() {
         </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
-        {/* Section 3 & 6: App Default & Dev Info */}
+        {/* Default Version Setting */}
           <Card>
             <CardHeader>
               <CardTitle>Default Version Setting</CardTitle>
@@ -289,14 +350,14 @@ export default function BibleAdminPage() {
             </CardHeader>
             <CardContent>
               {settings && (
-                <Select value={settings.defaultVersionId.toString()} onValueChange={handleDefaultVersionChange}>
-                  <SelectTrigger className="w-[180px]">
+                <Select value={settings.defaultVersionId?.toString()} onValueChange={handleDefaultVersionChange}>
+                  <SelectTrigger className="w-[280px]">
                     <SelectValue placeholder="Select version" />
                   </SelectTrigger>
                   <SelectContent>
-                    {settings.versions.filter((v: any) => v.isActive).map((version: any) => (
+                    {settings.versions?.filter((v: any) => v.isActive).map((version: any) => (
                       <SelectItem key={version.id} value={version.id.toString()}>
-                        {version.abbreviation} - {version.name}
+                        {version.abbreviation} — {version.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -305,36 +366,17 @@ export default function BibleAdminPage() {
             </CardContent>
           </Card>
 
+          {/* Sync Info Card */}
           <Card>
             <CardHeader>
-              <CardTitle>App Developer Info</CardTitle>
-              <CardDescription>API endpoints for the mobile app</CardDescription>
+              <CardTitle>How Dynamic Sync Works</CardTitle>
+              <CardDescription>Zero-maintenance version management</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
-                <span className="truncate mr-2 font-mono">{apiUrl}/bible/versions</span>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/versions`)}>
-                  <CopyIcon className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
-                <span className="truncate mr-2 font-mono">{apiUrl}/bible/books?version=1</span>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books?version=1`)}>
-                  <CopyIcon className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
-                <span className="truncate mr-2 font-mono">{apiUrl}/bible/books/GEN/chapters?version=1</span>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books/GEN/chapters?version=1`)}>
-                  <CopyIcon className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="text-sm p-3 bg-muted rounded-md flex justify-between items-center">
-                <span className="truncate mr-2 font-mono">{apiUrl}/bible/books/GEN/chapters/1?version=1</span>
-                <Button variant="ghost" size="sm" onClick={() => copyToClipboard(`${apiUrl}/bible/books/GEN/chapters/1?version=1`)}>
-                  <CopyIcon className="h-4 w-4" />
-                </Button>
-              </div>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>📡 <strong>On first boot</strong> — Backend auto-fetches all available English Bible versions from YouVersion API and seeds the database.</p>
+              <p>🔄 <strong>Sync Versions button</strong> — Re-fetches the live list. New versions are added automatically with Active = ON. Existing toggle states are preserved.</p>
+              <p>📱 <strong>Mobile app</strong> — API endpoints are frozen. No app update needed ever.</p>
+              <p>⏱ <strong>Cache</strong> — Version list is cached for 24h. Clear cache to force an immediate refresh.</p>
             </CardContent>
           </Card>
       </div>

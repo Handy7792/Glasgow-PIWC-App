@@ -5,6 +5,8 @@ export type IBibleVersion = {
   name: string;
   abbreviation: string;
   isActive: boolean;
+  booksCount?: number;
+  deepLink?: string;
 };
 
 export type IBibleSettings = {

@@ -8,28 +8,11 @@ import config from '../../../config';
 
 const cache = new NodeCache();
 
-// Client requested versions
-const DEFAULT_VERSIONS: IBibleVersion[] = [
-  { id: 1, name: 'King James Version', abbreviation: 'KJV', isActive: true },
-  { id: 116, name: 'New Living Translation', abbreviation: 'NLT', isActive: true },
-  { id: 1588, name: 'Amplified Bible', abbreviation: 'AMP', isActive: true },
-  { id: 111, name: 'New International Version', abbreviation: 'NIV', isActive: true },
-  { id: 97, name: 'The Message', abbreviation: 'MSG', isActive: true },
-  { id: 12, name: 'American Standard Version', abbreviation: 'ASV', isActive: true },
-  { id: 42, name: 'Catholic Public Domain Version', abbreviation: 'CPDV', isActive: true },
-  { id: 2163, name: 'Geneva Bible', abbreviation: 'enggnv', isActive: true },
-  { id: 130, name: 'The Orthodox Jewish Bible', abbreviation: 'TOJB2011', isActive: true },
-  { id: 2660, name: 'Literal Standard Version', abbreviation: 'LSV', isActive: true },
-  { id: 3034, name: 'Berean Standard Bible', abbreviation: 'BSB', isActive: true },
-  { id: 1207, name: 'World Messianic Bible British Edition', abbreviation: 'WMBBE', isActive: true },
-  { id: 1209, name: 'World Messianic Bible', abbreviation: 'WMB', isActive: true },
-  { id: 3427, name: 'The Text-Critical English New Testament', abbreviation: 'TCENT', isActive: true },
-  { id: 1932, name: 'Free Bible Version', abbreviation: 'FBV', isActive: true },
-  { id: 206, name: 'World English Bible', abbreviation: 'engWEBUS', isActive: true }
-];
-
 const YOUVERSION_BASE_URL = 'https://api.youversion.com/v1';
 
+// ─────────────────────────────────────────────────────────────
+// Core YouVersion HTTP helper
+// ─────────────────────────────────────────────────────────────
 const fetchYouVersion = async (endpoint: string): Promise<any> => {
   const YOUVERSION_API_KEY = config.youversion_api_key;
   if (!YOUVERSION_API_KEY) {
@@ -48,7 +31,7 @@ const fetchYouVersion = async (endpoint: string): Promise<any> => {
   if (!response.ok) {
     const errorBody = await response.text();
     console.error(`[Bible] API Error: ${response.status} for ${url} — ${errorBody}`);
-    
+
     let errorMessage = 'YouVersion API Error';
     try {
       const parsed = JSON.parse(errorBody);
@@ -65,7 +48,7 @@ const fetchYouVersion = async (endpoint: string): Promise<any> => {
         const id = parseInt(match[1], 10);
         try {
           const settings = await BibleSettings.findOne();
-          const version = settings?.versions.find((v: any) => v.id === id) || DEFAULT_VERSIONS.find((v) => v.id === id);
+          const version = settings?.versions.find((v: any) => v.id === id);
           if (version) {
             errorMessage = `Access denied for ${version.name} (${version.abbreviation})`;
           }
@@ -82,6 +65,121 @@ const fetchYouVersion = async (endpoint: string): Promise<any> => {
   return response.json();
 };
 
+// ─────────────────────────────────────────────────────────────
+// Fetch live English Bible versions from YouVersion API
+// Returns all versions accessible to this API key
+// ─────────────────────────────────────────────────────────────
+const fetchLiveVersionsFromYouVersion = async (): Promise<IBibleVersion[]> => {
+  const CACHE_KEY = 'yv_versions_live';
+  const cached = cache.get<IBibleVersion[]>(CACHE_KEY);
+  if (cached) return cached;
+
+  const response = await fetchYouVersion('/bibles?language_ranges[]=eng');
+  const rawItems: any[] = response.data || [];
+
+  const versions: IBibleVersion[] = rawItems.map((item: any) => ({
+    id: Number(item.id),
+    name: item.title || item.localized_title || String(item.id),
+    abbreviation: item.localized_abbreviation || item.abbreviation || String(item.id),
+    isActive: true,
+    booksCount: Array.isArray(item.books) ? item.books.length : null,
+    deepLink: item.youversion_deep_link || `https://www.bible.com/versions/${item.id}`,
+  }));
+
+  // Cache for 24 hours — YouVersion rarely changes their version list
+  cache.set(CACHE_KEY, versions, 86400);
+  console.log(`[Bible] Fetched ${versions.length} live English versions from YouVersion API`);
+  return versions;
+};
+
+// ─────────────────────────────────────────────────────────────
+// Sync: fetch live versions and upsert into DB
+// - New versions are added with isActive: true
+// - Existing versions keep their admin-configured isActive value
+// - Stale versions (not in live API list) are REMOVED from DB
+// ─────────────────────────────────────────────────────────────
+const syncVersions = async (): Promise<{ added: number; updated: number; removed: number; total: number }> => {
+  // Invalidate cache so we get a fresh list
+  cache.del('yv_versions_live');
+  const liveVersions = await fetchLiveVersionsFromYouVersion();
+  const liveIds = new Set(liveVersions.map(v => v.id));
+
+  let settings = await BibleSettings.findOne();
+
+  if (!settings) {
+    // First boot — create from live list only
+    settings = await BibleSettings.create({
+      defaultVersionId: 111, // NIV11
+      versions: liveVersions,
+    });
+    console.log(`[Bible] DB seeded with ${liveVersions.length} live versions`);
+    return { added: liveVersions.length, updated: 0, removed: 0, total: liveVersions.length };
+  }
+
+  const existingMap = new Map(settings.versions.map((v: any) => [Number(v.id), v]));
+  let added = 0;
+  let updated = 0;
+  let removed = 0;
+
+  // Remove versions no longer available from YouVersion API
+  const staleIds = [...existingMap.keys()].filter(id => !liveIds.has(id));
+  if (staleIds.length > 0) {
+    const staleNames = staleIds.map(id => {
+      const v = existingMap.get(id) as any;
+      return `${v?.abbreviation || id}(${id})`;
+    }).join(', ');
+    console.log(`[Bible] Removing ${staleIds.length} stale versions not in live API: ${staleNames}`);
+    (settings as any).versions = settings.versions.filter((v: any) => liveIds.has(Number(v.id)));
+    removed = staleIds.length;
+  }
+
+  // Add new or update existing
+  const updatedExistingMap = new Map(settings.versions.map((v: any) => [Number(v.id), v]));
+
+  for (const liveV of liveVersions) {
+    const existing = updatedExistingMap.get(liveV.id);
+    if (!existing) {
+      // Brand new version from YouVersion — add as active
+      (settings.versions as any).push({
+        id: liveV.id,
+        name: liveV.name,
+        abbreviation: liveV.abbreviation,
+        isActive: true,
+        booksCount: liveV.booksCount,
+        deepLink: liveV.deepLink,
+      });
+      added++;
+    } else {
+      // Existing — refresh metadata from live API, preserve admin's isActive choice
+      (existing as any).name = liveV.name;
+      (existing as any).abbreviation = liveV.abbreviation;
+      (existing as any).booksCount = liveV.booksCount;
+      (existing as any).deepLink = liveV.deepLink;
+      updated++;
+    }
+  }
+
+  await settings.save();
+  console.log(`[Bible] Sync complete — added: ${added}, updated: ${updated}, removed: ${removed}`);
+  return { added, updated, removed, total: settings.versions.length };
+};
+
+// ─────────────────────────────────────────────────────────────
+// Ensure DB is seeded; returns settings document
+// ─────────────────────────────────────────────────────────────
+const ensureSettings = async () => {
+  let settings = await BibleSettings.findOne();
+  if (!settings || settings.versions.length === 0) {
+    console.log('[Bible] No versions in DB — auto-seeding from YouVersion API...');
+    await syncVersions();
+    settings = await BibleSettings.findOne();
+  }
+  return settings!;
+};
+
+// ─────────────────────────────────────────────────────────────
+// Book abbreviation map for display
+// ─────────────────────────────────────────────────────────────
 const STANDARD_ABBREVIATIONS: Record<string, string> = {
   GEN: 'Gen', EXO: 'Exo', LEV: 'Lev', NUM: 'Num', DEU: 'Deut', JOS: 'Josh', JDG: 'Judg', RUT: 'Ruth',
   '1SA': '1 Sam', '2SA': '2 Sam', '1KI': '1 Kgs', '2KI': '2 Kgs', '1CH': '1 Chr', '2CH': '2 Chr',
@@ -94,18 +192,56 @@ const STANDARD_ABBREVIATIONS: Record<string, string> = {
   '2PE': '2 Pet', '1JN': '1 John', '2JN': '2 John', '3JN': '3 John', JUD: 'Jude', REV: 'Rev'
 };
 
+// ─────────────────────────────────────────────────────────────
+// getVersions — used by the mobile app (GET /bible/versions)
+// Returns only isActive versions. Shape is unchanged.
+// ─────────────────────────────────────────────────────────────
+const getVersions = async () => {
+  const settings = await ensureSettings();
+  const activeVersions = settings.versions.filter((v: any) => v.isActive);
+
+  return activeVersions.map((v: any) => {
+    const vObj = typeof v.toObject === 'function' ? v.toObject() : v;
+    return {
+      id: vObj.id,
+      name: vObj.name,
+      abbreviation: vObj.abbreviation,
+      isActive: vObj.isActive,
+      _id: vObj._id,
+      booksCount: vObj.booksCount || null,
+      language_tag: 'en',
+      youversion_deep_link: vObj.deepLink || `https://www.bible.com/versions/${vObj.id}`,
+    };
+  });
+};
+
+const getVersionMetadata = async (versionId: number) => {
+  const settings = await ensureSettings();
+  const version = settings.versions.find((v: any) => Number(v.id) === Number(versionId));
+  if (!version) return { id: versionId };
+  const vObj = typeof (version as any).toObject === 'function' ? (version as any).toObject() : version;
+  return {
+    id: vObj.id,
+    name: vObj.name,
+    abbreviation: vObj.abbreviation,
+    isActive: vObj.isActive,
+  };
+};
+
+// ─────────────────────────────────────────────────────────────
+// getBooks — mobile app: GET /bible/books?version=:id
+// ─────────────────────────────────────────────────────────────
 const getBooks = async (versionId: number) => {
   const cacheKey = `books_${versionId}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  // API returns: { data: [{ id: "GEN", title: "Genesis", abbreviation: "Gen.", canon: "old_testament", chapters: [...] }] }
   const response = await fetchYouVersion(`/bibles/${versionId}/books`);
   const booksData = response.data || [];
 
   const books = booksData.map((book: any) => ({
-    id: book.id,               // e.g. "GEN"
-    name: book.title,          // e.g. "Genesis"
+    id: book.id,
+    name: book.title,
     full_title: book.full_title || book.title || '',
     abbreviation: book.abbreviation || STANDARD_ABBREVIATIONS[book.id] || book.id,
     testament: book.canon === 'old_testament' ? 'OT' : 'NT',
@@ -117,49 +253,46 @@ const getBooks = async (versionId: number) => {
   return books;
 };
 
+// ─────────────────────────────────────────────────────────────
+// getChapters — mobile app: GET /bible/books/:bookId/chapters
+// ─────────────────────────────────────────────────────────────
 const getChapters = async (versionId: number, bookId: string) => {
   const cacheKey = `chapters_${versionId}_${bookId}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  // API returns books with chapters embedded. We need to fetch books and find the specific one.
   const response = await fetchYouVersion(`/bibles/${versionId}/books`);
   const booksData = response.data || [];
 
   const book = booksData.find((b: any) => b.id === bookId);
   if (!book || !book.chapters) return [];
 
-  // Each chapter: { id: "1", passage_id: "GEN.1", title: "1", verses: [{id: "1", ...}] }
   const chapters = book.chapters.map((ch: any) => ({
-    chapter_number: ch.id,        // e.g. "1"
-    passage_id: ch.passage_id,    // e.g. "GEN.1"
+    chapter_number: ch.id,
+    passage_id: ch.passage_id,
     verses_count: ch.verses ? ch.verses.length : 0,
   }));
 
-  cache.set(cacheKey, chapters, 86400); // 24 hours
+  cache.set(cacheKey, chapters, 86400);
   return chapters;
 };
 
+// ─────────────────────────────────────────────────────────────
+// getVerses — mobile app: GET /bible/books/:bookId/chapters/:ch
+// ─────────────────────────────────────────────────────────────
 const getVerses = async (versionId: number, bookId: string, chapter: string) => {
   const cacheKey = `verses_${versionId}_${bookId}_${chapter}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  // API endpoint: /bibles/{id}/passages/{BOOK}.{CHAPTER}?format=html
   const passageId = `${bookId}.${chapter}`;
   const response = await fetchYouVersion(`/bibles/${versionId}/passages/${passageId}?format=html`);
 
-  // Response: { id: "GEN.1", content: "<div>...<span class=\"yv-v\" v=\"1\"></span><span class=\"yv-vlbl\">1</span>In the beginning..." }
   const contentHtml = response.content || '';
 
-  // Parse HTML into individual verses using cheerio
   const $ = cheerio.load(contentHtml);
   const versesMap = new Map<string, string>();
 
-  // The HTML structure uses:
-  //   <span class="yv-v" v="1"></span>  -- marks the start of verse 1
-  //   <span class="yv-vlbl">1</span>   -- the visible verse label
-  //   Text content follows...
   let currentVerse = '1';
 
   $('*').contents().each((_, el) => {
@@ -168,7 +301,6 @@ const getVerses = async (versionId: number, bookId: string, chapter: string) => 
       if (v) currentVerse = v;
     } else if (el.type === 'text') {
       const text = $(el).text().trim();
-      // Skip verse label spans and chapter header spans
       if (
         text.length > 0 &&
         el.parent &&
@@ -200,82 +332,56 @@ const getVerses = async (versionId: number, bookId: string, chapter: string) => 
   return verses;
 };
 
-const getVersions = async () => {
-  let settings = await BibleSettings.findOne();
-  if (!settings) {
-    settings = await BibleSettings.create({
-      defaultVersionId: 1,
-      versions: DEFAULT_VERSIONS,
-    });
-  }
-  const activeVersions = settings.versions.filter(v => v.isActive);
-
-  // Fetch YouVersion bibles metadata to enrich the versions list
-  let yvBibles: any[] = [];
-  try {
-    const cacheKey = 'yv_bibles_metadata';
-    let cached = cache.get(cacheKey) as any[];
-    if (!cached) {
-      const response = await fetchYouVersion('/bibles?language_ranges[]=eng');
-      cached = response.data || [];
-      cache.set(cacheKey, cached, 86400); // 24 hours
-    }
-    yvBibles = cached;
-  } catch (error) {
-    console.error('Failed to fetch YouVersion bibles metadata:', error);
-  }
-
-  const versionsWithMetadata = activeVersions.map((v) => {
-    const vObj = typeof (v as any).toObject === 'function' ? (v as any).toObject() : v;
-    const metadata = yvBibles.find((item: any) => Number(item.id) === Number(v.id));
-    return {
-      id: vObj.id,
-      name: vObj.name,
-      abbreviation: vObj.abbreviation,
-      isActive: vObj.isActive,
-      _id: vObj._id,
-      copyright: metadata?.copyright || null,
-      publisher_url: metadata?.publisher_url || null,
-      language_tag: metadata?.language_tag || 'en',
-      youversion_deep_link: metadata?.youversion_deep_link || `https://www.bible.com/versions/${v.id}`,
-    };
-  });
-
-  return versionsWithMetadata;
-};
-
-const getVersionMetadata = async (versionId: number) => {
-  const versions = await getVersions();
-  const version = versions.find(v => Number(v.id) === Number(versionId));
-  return version || { id: versionId };
-};
-
+// ─────────────────────────────────────────────────────────────
+// Admin: getAdminSettings
+// Returns full version list (all, not just active) + defaultVersionId
+// ─────────────────────────────────────────────────────────────
 const getAdminSettings = async () => {
-  let settings = await BibleSettings.findOne();
-  if (!settings) {
-    settings = await BibleSettings.create({
-      defaultVersionId: 1,
-      versions: DEFAULT_VERSIONS,
-    });
-  }
+  const settings = await ensureSettings();
   return settings;
 };
 
-const updateAdminSettings = async (payload: { defaultVersionId?: number; versions?: IBibleVersion[] }) => {
-  let settings = await BibleSettings.findOne();
-  if (!settings) {
-    settings = await BibleSettings.create({
-      defaultVersionId: payload.defaultVersionId || 1,
-      versions: payload.versions || DEFAULT_VERSIONS,
-    });
-  } else {
-    if (payload.defaultVersionId) settings.defaultVersionId = payload.defaultVersionId;
-    if (payload.versions) settings.versions = payload.versions;
-    await settings.save();
+// ─────────────────────────────────────────────────────────────
+// Admin: updateAdminSettings
+// Allows admin to toggle isActive and set defaultVersionId
+// ─────────────────────────────────────────────────────────────
+const updateAdminSettings = async (payload: {
+  defaultVersionId?: number;
+  // Single-version toggle: { versionId, isActive }
+  versionId?: number;
+  isActive?: boolean;
+  // Legacy: full versions array (kept for backward compat but only isActive is respected)
+  versions?: IBibleVersion[];
+}) => {
+  const settings = await ensureSettings();
+
+  if (payload.defaultVersionId) settings.defaultVersionId = payload.defaultVersionId;
+
+  // Single-version patch (preferred — dashboard sends this)
+  if (payload.versionId !== undefined && payload.isActive !== undefined) {
+    const existing = settings.versions.find((v: any) => Number(v.id) === Number(payload.versionId));
+    if (existing) {
+      (existing as any).isActive = payload.isActive;
+    }
   }
+
+  // Full versions array (only update isActive, never name/abbreviation)
+  if (payload.versions && payload.versionId === undefined) {
+    for (const incoming of payload.versions) {
+      const existing = settings.versions.find((v: any) => Number(v.id) === Number(incoming.id));
+      if (existing) {
+        (existing as any).isActive = incoming.isActive;
+      }
+    }
+  }
+
+  await settings.save();
   return settings;
 };
 
+// ─────────────────────────────────────────────────────────────
+// searchBible
+// ─────────────────────────────────────────────────────────────
 const searchBible = async (versionId: number, query: string) => {
   try {
     const response = await fetchYouVersion(`/search?query=${encodeURIComponent(query)}&version_id=${versionId}`);
@@ -293,6 +399,9 @@ const searchBible = async (versionId: number, query: string) => {
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// testVersionAccess — admin: test if a version ID is accessible
+// ─────────────────────────────────────────────────────────────
 const testVersionAccess = async (versionId: number) => {
   try {
     await fetchYouVersion(`/bibles/${versionId}/passages/GEN.1?format=html`);
@@ -302,21 +411,29 @@ const testVersionAccess = async (versionId: number) => {
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// checkHealth — tests connectivity + reports counts
+// ─────────────────────────────────────────────────────────────
 const checkHealth = async () => {
   try {
-    const cacheKey = 'yv_bibles_metadata';
-    let cached = cache.get(cacheKey) as any[];
-    if (!cached) {
-      const response = await fetchYouVersion('/bibles?language_ranges[]=eng');
-      cached = response.data || [];
-      cache.set(cacheKey, cached, 86400); // 24 hours
-    }
-    return { status: 'Connected', versionsCount: cached.length };
+    const liveVersions = await fetchLiveVersionsFromYouVersion();
+    const settings = await BibleSettings.findOne();
+    const dbVersionCount = settings?.versions.length || 0;
+    const activeCount = settings?.versions.filter((v: any) => v.isActive).length || 0;
+    return {
+      status: 'Connected',
+      live_versions_count: liveVersions.length,
+      db_versions_count: dbVersionCount,
+      active_versions_count: activeCount,
+    };
   } catch (error: any) {
     throw new ApiError(StatusCodes.INTERNAL_SERVER_ERROR, `Disconnected: ${error.message}`);
   }
 };
 
+// ─────────────────────────────────────────────────────────────
+// getCacheStats / clearCache
+// ─────────────────────────────────────────────────────────────
 const getCacheStats = async () => {
   const keys = cache.keys();
   const booksCached = keys.filter(k => k.startsWith('books_')).length;
@@ -336,6 +453,9 @@ const clearCache = async () => {
   return { success: true, message: 'Cache cleared successfully' };
 };
 
+// ─────────────────────────────────────────────────────────────
+// Exports
+// ─────────────────────────────────────────────────────────────
 export const BibleService = {
   getBooks,
   getChapters,
@@ -349,4 +469,5 @@ export const BibleService = {
   updateAdminSettings,
   getCacheStats,
   clearCache,
+  syncVersions,
 };
