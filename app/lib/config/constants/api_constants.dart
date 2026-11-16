@@ -1,7 +1,11 @@
 class ApiConstants {
   // Base URLs
-  // static const String baseUrl = 'https://urgent-methods-special-tiger.trycloudflare.com/api/v1';
-  static const String baseUrl = 'https://sienna-kangaroo-553625.hostingersite.com/api/v1';
+  // Deployed Server:
+  // static const String baseUrl = 'https://sienna-kangaroo-553625.hostingersite.com/api/v1';
+  // Local Machine LAN IP:
+  // static const String baseUrl = 'http://10.10.26.177:5000/api/v1';
+  // Local Development (works with web/desktop and USB connected device via `adb reverse tcp:5000 tcp:5000`):
+  static const String baseUrl = 'http://localhost:5000/api/v1';
   // static const String apiVersion = '/api/v1';
 
   // Auth Endpoints
