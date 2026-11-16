@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
@@ -10,12 +10,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
-import { Church as ChurchIcon, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react"
+import { Church as ChurchIcon, ArrowLeft, Loader2, CheckCircle2, UploadCloud, X, Image as ImageIcon } from "lucide-react"
 
 export default function RegisterChurchPage() {
   const router = useRouter()
   const { login } = useAuth()
   const [loading, setLoading] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const [formData, setFormData] = useState({
     churchName: "",
     city: "",
@@ -31,6 +35,58 @@ export default function RegisterChurchPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
+  }
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload a valid image file (PNG, JPG, SVG)")
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image file size must be less than 5MB")
+      return
+    }
+
+    // Show instant local preview
+    const localUrl = URL.createObjectURL(file)
+    setLogoPreview(localUrl)
+
+    try {
+      setUploadingLogo(true)
+      const uploadForm = new FormData()
+      uploadForm.append("file", file)
+      uploadForm.append("type", "image")
+
+      const res = await apiFetch("/media/upload-public", {
+        method: "POST",
+        body: uploadForm,
+      })
+
+      if (res.success && res.data?.url) {
+        setFormData((prev) => ({ ...prev, logo_url: res.data.url }))
+        toast.success("Church logo uploaded successfully!")
+      } else {
+        throw new Error(res.message || "Failed to upload logo")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload logo. Please try another image.")
+      setLogoPreview(null)
+      setFormData((prev) => ({ ...prev, logo_url: "" }))
+    } finally {
+      setUploadingLogo(false)
+    }
+  }
+
+  const removeLogo = () => {
+    setLogoPreview(null)
+    setFormData((prev) => ({ ...prev, logo_url: "" }))
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ""
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -175,17 +231,69 @@ export default function RegisterChurchPage() {
                   />
                 </div>
 
+                {/* Logo Upload Section */}
                 <div>
-                  <Label htmlFor="logo_url">Church Logo Image URL (Optional)</Label>
-                  <Input
-                    id="logo_url"
-                    name="logo_url"
-                    type="url"
-                    value={formData.logo_url}
-                    onChange={handleChange}
-                    placeholder="https://.../logo.png"
-                    className="mt-1"
+                  <Label>Church Logo (Image Upload)</Label>
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Upload your church emblem or logo (PNG, JPG, SVG). It will display inside the mobile app and dashboard.
+                  </p>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoUpload}
+                    className="hidden"
                   />
+
+                  {logoPreview || formData.logo_url ? (
+                    <div className="flex items-center gap-4 p-3 bg-slate-100 rounded-xl border border-slate-200">
+                      <div className="size-16 rounded-xl bg-white p-1 border shadow-sm flex items-center justify-center overflow-hidden shrink-0">
+                        <img
+                          src={logoPreview || formData.logo_url}
+                          alt="Church Logo Preview"
+                          className="size-full object-contain"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-semibold text-slate-900 truncate">
+                          {uploadingLogo ? "Uploading logo to server..." : "Logo Ready"}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          {uploadingLogo ? "Please wait a moment" : "This logo will be displayed in the app for your congregation."}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={removeLogo}
+                        disabled={uploadingLogo}
+                        className="text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => !uploadingLogo && fileInputRef.current?.click()}
+                      className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-50/50 hover:bg-blue-50/30 flex flex-col items-center justify-center gap-2"
+                    >
+                      <div className="size-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                        {uploadingLogo ? (
+                          <Loader2 className="size-5 animate-spin" />
+                        ) : (
+                          <UploadCloud className="size-5" />
+                        )}
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-blue-600 hover:underline">
+                          Click to upload church logo
+                        </span>
+                        <p className="text-xs text-slate-500 mt-0.5">PNG, JPG, WEBP, or SVG (Max 5MB)</p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -18,8 +18,14 @@ const storage = multer.memoryStorage();
 
 const upload = multer({ storage: storage });
 
-router.post('/upload', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN), upload.single('file'), MediaController.uploadMedia);
-router.get('/', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN), MediaController.getAllMedia);
-router.delete('/:id', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN), MediaController.deleteMedia);
+router.post(
+  '/upload-public',
+  upload.single('file'),
+  MediaController.uploadMedia
+);
+
+router.post('/upload', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), upload.single('file'), MediaController.uploadMedia);
+router.get('/', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), MediaController.getAllMedia);
+router.delete('/:id', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), MediaController.deleteMedia);
 
 export const MediaRoutes = router;
