@@ -24,8 +24,8 @@ router.post(
   MediaController.uploadMedia
 );
 
-router.post('/upload', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), upload.single('file'), MediaController.uploadMedia);
-router.get('/', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), MediaController.getAllMedia);
-router.delete('/:id', auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN), MediaController.deleteMedia);
+router.post('/upload', auth(USER_ROLES.SUPER_ADMIN), upload.single('file'), MediaController.uploadMedia);
+router.get('/', auth(USER_ROLES.SUPER_ADMIN), MediaController.getAllMedia);
+router.delete('/:id', auth(USER_ROLES.SUPER_ADMIN), MediaController.deleteMedia);
 
 export const MediaRoutes = router;

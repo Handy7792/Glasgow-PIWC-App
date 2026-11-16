@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useAuth } from "@/lib/auth-context"
 import {
   Table,
   TableBody,
@@ -15,8 +17,17 @@ import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 
 export default function FeedbackPage() {
+  const router = useRouter()
+  const { user, loading: authLoading } = useAuth()
   const [feedbacks, setFeedbacks] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: Feedback viewing is restricted to Platform Super Administrators.")
+      router.replace("/dashboard")
+    }
+  }, [user, authLoading, router])
 
   useEffect(() => {
     fetchFeedbacks()

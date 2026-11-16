@@ -68,11 +68,13 @@ const data = {
       title: "Media",
       url: "/media",
       icon: <Film />,
+      roles: ["SUPER_ADMIN"],
     },
     {
       title: "User",
       url: "/users",
       icon: <User />,
+      roles: ["SUPER_ADMIN"],
     },
     {
       title: "Sermons",
@@ -113,6 +115,7 @@ const data = {
       title: "Feedback",
       url: "/feedback",
       icon: <MessageSquare />,
+      roles: ["SUPER_ADMIN"],
     },
     {
       title: "Watch Live",

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -31,11 +33,20 @@ const getMediaUrl = (url: string) => {
 };
 
 export default function MediaPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("image");
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: Media Library is restricted to Platform Super Administrators.");
+      router.replace("/dashboard");
+    }
+  }, [user, authLoading, router]);
 
   const fetchMedia = async (type: string) => {
     try {

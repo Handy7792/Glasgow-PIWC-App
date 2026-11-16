@@ -30,7 +30,7 @@ router
 
 router
   .route('/')
-  .get(auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN), UserController.getAllUsers);
+  .get(auth(USER_ROLES.SUPER_ADMIN), UserController.getAllUsers);
 
 router
   .route('/register')

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { SearchIcon } from "lucide-react";
@@ -15,9 +17,18 @@ type User = {
 };
 
 export default function UserManagementPage() {
+  const router = useRouter();
+  const { user: currentUser, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!authLoading && currentUser && currentUser.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: User management is restricted to Platform Super Administrators.");
+      router.replace("/dashboard");
+    }
+  }, [currentUser, authLoading, router]);
 
   const filteredUsers = users.filter(user => 
     user.name?.toLowerCase().includes(search.toLowerCase()) || 
