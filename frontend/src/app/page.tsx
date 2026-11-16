@@ -487,11 +487,14 @@ export default function LandingPage() {
             <span className="font-bold text-white tracking-tight">PIWC Stoneyburn Church Platform</span>
           </div>
 
-          <div className="flex gap-6 text-xs">
+          <div className="flex gap-6 text-xs items-center">
             <Link href="/share/legal" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link href="/share/legal" className="hover:text-white transition-colors">Terms of Service</Link>
-            <Link href="/login" className="hover:text-white transition-colors">Admin Portal</Link>
+            <Link href="/login" className="hover:text-white transition-colors">Church Admin Login</Link>
             <Link href="/register-church" className="hover:text-white transition-colors">Register Church</Link>
+            <Link href="/admin/login" className="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 font-medium">
+              <ShieldCheck className="size-3.5" /> Super Admin
+            </Link>
           </div>
 
           <div className="text-xs text-slate-500">

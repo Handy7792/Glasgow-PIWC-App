@@ -5,14 +5,14 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-
+import Link from "next/link"
 import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
+import { Church, ShieldCheck, ArrowRight } from "lucide-react"
 
 export function LoginForm({
   className,
@@ -36,12 +36,13 @@ export function LoginForm({
       const token = loginRes.data.accessToken
       const refreshToken = loginRes.data.refreshToken
 
-      // Now fetch the user profile using this token
+      // Fetch user profile using token
       const profileRes = await apiFetch("/user/profile", {
         headers: { Authorization: `Bearer ${token}` },
       })
 
-      login(token, refreshToken, profileRes.data)
+      const user = profileRes.data.user || profileRes.data
+      login(token, refreshToken, user)
       toast.success("Login successful!")
     } catch (error: any) {
       toast.error(error.message || "Failed to login")
@@ -53,10 +54,13 @@ export function LoginForm({
   return (
     <form onSubmit={handleSubmit} className={cn("flex flex-col gap-6", className)} {...props}>
       <FieldGroup>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-2xl font-bold">Login to your account</h1>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="size-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-1">
+            <Church className="size-6" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight">Church Administrator Portal</h1>
           <p className="text-sm text-balance text-muted-foreground">
-            Enter your email below to login to your account
+            Sign in to manage your church content, live streams, and members
           </p>
         </div>
         <Field>
@@ -64,7 +68,7 @@ export function LoginForm({
           <Input
             id="email"
             type="email"
-            placeholder="m@example.com"
+            placeholder="pastor@church.org"
             required
             className="bg-background"
             value={email}
@@ -77,9 +81,9 @@ export function LoginForm({
             <FieldLabel htmlFor="password">Password</FieldLabel>
             <a
               href="/forgot-password"
-              className="ml-auto text-sm underline-offset-4 hover:underline"
+              className="ml-auto text-xs underline-offset-4 hover:underline text-muted-foreground hover:text-foreground"
             >
-              Forgot your password?
+              Forgot password?
             </a>
           </div>
           <Input
@@ -93,10 +97,31 @@ export function LoginForm({
           />
         </Field>
         <Field>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Logging in..." : "Login"}
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? "Signing in..." : "Sign In to Church Dashboard"}
           </Button>
         </Field>
+
+        <div className="pt-2 border-t flex flex-col gap-3 text-center text-xs text-muted-foreground">
+          <p>
+            Want to add your church to our app?{" "}
+            <Link href="/register-church" className="font-semibold text-primary underline-offset-4 hover:underline">
+              Register Your Church
+            </Link>
+          </p>
+          <div className="p-3 bg-muted/50 rounded-lg flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+              <ShieldCheck className="size-4 text-amber-500" />
+              Platform Super Admin?
+            </span>
+            <Link
+              href="/admin/login"
+              className="font-semibold text-xs text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-0.5"
+            >
+              Admin Portal <ArrowRight className="size-3" />
+            </Link>
+          </div>
+        </div>
       </FieldGroup>
     </form>
   )

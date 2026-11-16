@@ -17,7 +17,7 @@ interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (token: string, refreshToken: string, user: User) => void;
+  login: (token: string, refreshToken: string, user: User, redirectUrl?: string) => void;
   logout: () => void;
 }
 
@@ -41,6 +41,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         pathname === "/" ||
         pathname?.startsWith("/register-church") ||
         pathname?.startsWith("/login") ||
+        pathname?.startsWith("/admin/login") ||
         pathname?.startsWith("/forgot-password") ||
         pathname?.startsWith("/reset-password") ||
         pathname?.startsWith("/share") ||
@@ -57,17 +58,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             });
           }
         } catch (error) {
-          // If the token was actually cleared (e.g., due to a 401 auth error or failed refresh), redirect to login.
-          // Otherwise, it was just a network error or 500 error, so don't forcefully log the user out.
           if (!Cookies.get("token")) {
             if (!isPublicRoute) {
-              router.push("/login");
+              if (pathname?.startsWith("/admin")) {
+                router.push("/admin/login");
+              } else {
+                router.push("/login");
+              }
             }
           }
         }
       } else {
         if (!isPublicRoute) {
-          router.push("/login");
+          if (pathname?.startsWith("/admin")) {
+            router.push("/admin/login");
+          } else {
+            router.push("/login");
+          }
         }
       }
       setLoading(false);
@@ -75,21 +82,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     initAuth();
   }, [pathname, router]);
 
-  const login = (token: string, refreshToken: string, userData: any) => {
+  const login = (token: string, refreshToken: string, userData: any, redirectUrl?: string) => {
     Cookies.set("token", token, { expires: 7 });
     Cookies.set("refreshToken", refreshToken, { expires: 7 });
     setUser({
       ...userData,
       avatar: userData.image || userData.avatar || "https://i.ibb.co/z5YHLV9/profile.png",
     });
-    router.push("/dashboard"); // Redirect to the dashboard after login
+
+    if (redirectUrl) {
+      router.push(redirectUrl);
+    } else if (userData?.role === "SUPER_ADMIN") {
+      router.push("/admin");
+    } else {
+      router.push("/dashboard");
+    }
   };
 
   const logout = () => {
     Cookies.remove("token");
     Cookies.remove("refreshToken");
     setUser(null);
-    router.push("/login");
+    if (pathname?.startsWith("/admin")) {
+      router.push("/admin/login");
+    } else {
+      router.push("/login");
+    }
   };
 
   return (
