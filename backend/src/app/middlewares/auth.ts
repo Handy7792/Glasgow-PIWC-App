@@ -4,18 +4,27 @@ import config from '../../config';
 import ApiError from '../../errors/ApiError';
 import { jwtHelper } from '../../helpers/jwtHelper';
 import { debug } from '../../shared/debug';
+import { verifyApiKeyRequest } from './apiKeyAuth';
 
 const auth =
   (...roles: string[]) =>
     async (req: Request, res: Response, next: NextFunction) => {
       try {
-        const tokenWithBearer = req.headers.authorization;
-        if (!tokenWithBearer) {
-          throw new ApiError(StatusCodes.UNAUTHORIZED, 'You are not authorized');
+        const authHeader = req.headers.authorization;
+        const xApiKeyHeader = req.headers['x-api-key'] as string;
+
+        // 1. Check for API Key in X-API-Key or Authorization: ApiKey <key>
+        if (xApiKeyHeader || (authHeader && authHeader.startsWith('ApiKey '))) {
+          const rawKey = xApiKeyHeader || authHeader?.split(' ')[1];
+          if (rawKey) {
+            await verifyApiKeyRequest(rawKey, req);
+            return next();
+          }
         }
 
-        if (tokenWithBearer && tokenWithBearer.startsWith('Bearer')) {
-          const token = tokenWithBearer.split(' ')[1];
+        // 2. Check for standard JWT in Authorization: Bearer <token>
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+          const token = authHeader.split(' ')[1];
 
           //verify token
           const verifyUser = jwtHelper.verifyToken(
@@ -37,10 +46,11 @@ const auth =
             );
           }
 
-          next();
-        } else {
-          throw new ApiError(StatusCodes.UNAUTHORIZED, 'Invalid token format');
+          return next();
         }
+
+        // 3. Neither provided
+        throw new ApiError(StatusCodes.UNAUTHORIZED, 'You are not authorized');
       } catch (error) {
         next(error);
       }

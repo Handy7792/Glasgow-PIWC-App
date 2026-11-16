@@ -33,7 +33,8 @@ import {
   Clock,
   Phone,
   FileText,
-  MessageSquare
+  MessageSquare,
+  Key
 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 
@@ -131,6 +132,12 @@ const data = {
       title: "Notifications",
       url: "/notifications",
       icon: <Bell />,
+      roles: ["SUPER_ADMIN", "ADMIN"],
+    },
+    {
+      title: "API & Keys",
+      url: "/api-keys",
+      icon: <Key />,
       roles: ["SUPER_ADMIN", "ADMIN"],
     },
     {

@@ -5,6 +5,7 @@ import { Server as HttpServer } from 'http';
 import app from './app';
 import config from './config';
 import { seedSuperAdmin } from './DB/seedAdmin';
+import { seedApiCatalog } from './DB/seedApiCatalog';
 import { socketHelper } from './helpers/socketHelper';
 import { startSundayServiceCron } from './app/cron/sundayServiceCron';
 import { startEventReminderCron } from './app/cron/eventReminderCron';
@@ -30,6 +31,9 @@ async function main() {
 
     //Seed Super Admin after database connection is successful
     await seedSuperAdmin();
+
+    //Seed API Catalog for automation & integrations
+    await seedApiCatalog();
 
     // Sync User indexes to ensure 'sparse: true' is applied to existing MongoDB collections
     await User.syncIndexes();
