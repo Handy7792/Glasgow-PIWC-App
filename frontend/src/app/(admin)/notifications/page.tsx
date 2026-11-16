@@ -176,7 +176,7 @@ export default function NotificationsDashboard() {
                   <div className="size-4 bg-primary rounded-sm flex items-center justify-center">
                     <span className="text-[10px] text-primary-foreground font-bold">C</span>
                   </div>
-                  <span className="text-xs text-muted-foreground font-medium">Church App</span>
+                  <span className="text-xs text-muted-foreground font-medium">PIWC Stoneyburn</span>
                 </div>
                 <span className="text-xs text-muted-foreground">now</span>
               </div>
