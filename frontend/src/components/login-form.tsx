@@ -42,6 +42,14 @@ export function LoginForm({
       })
 
       const user = profileRes.data.user || profileRes.data
+
+      // Strict portal check: Only CHURCH_ADMIN or ADMIN allowed on the Church Portal
+      if (user.role === "SUPER_ADMIN") {
+        throw new Error(
+          "Super Administrator account detected! Please sign in through the Platform Super Admin Portal at /admin/login."
+        )
+      }
+
       login(token, refreshToken, user)
       toast.success("Login successful!")
     } catch (error: any) {
