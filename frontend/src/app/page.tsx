@@ -180,79 +180,21 @@ export default function LandingPage() {
 
             {/* Hero App Mockup / Visual */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-sm rounded-[2.5rem] bg-slate-900 p-4 shadow-2xl ring-1 ring-slate-900/10">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 h-5 w-32 bg-slate-900 rounded-b-xl z-20"></div>
-                <div className="overflow-hidden rounded-[2rem] bg-gradient-to-br from-blue-700 via-indigo-700 to-slate-900 text-white p-6 aspect-[9/18] flex flex-col justify-between relative shadow-inner">
-                  {/* Mock App Header */}
-                  <div className="space-y-4 pt-4">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <div className="flex items-center gap-2">
-                        <div className="size-7 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">
-                          PS
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold leading-none">PIWC Stoneyburn</div>
-                          <div className="text-[10px] text-white/70">Worship & Ministry</div>
-                        </div>
-                      </div>
-                      <Badge className="bg-emerald-500 text-white border-0 text-[10px] px-2 py-0.5">
-                        Active
-                      </Badge>
-                    </div>
-
-                    {/* Today's Word */}
-                    <div className="rounded-xl bg-white/10 p-4 backdrop-blur-md border border-white/10">
-                      <div className="text-[10px] text-blue-200 font-semibold uppercase tracking-wider">
-                        Today&apos;s Devotional
-                      </div>
-                      <div className="text-sm font-bold mt-1">Walking in Supernatural Grace</div>
-                      <div className="text-xs text-white/80 mt-1 italic">
-                        &quot;For by grace you have been saved through faith...&quot;
-                      </div>
-                    </div>
-
-                    {/* Live Broadcast Card */}
-                    <div className="rounded-xl bg-rose-600/30 p-3.5 backdrop-blur border border-rose-400/30 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="size-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-                        <div>
-                          <div className="text-xs font-bold">Sunday Service</div>
-                          <div className="text-[10px] text-white/80">10:00 AM – 12:30 PM</div>
-                        </div>
-                      </div>
-                      <div className="text-xs font-semibold px-2.5 py-1 bg-white text-rose-600 rounded-lg">
-                        Watch
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Mock Quick Navigation */}
-                  <div className="grid grid-cols-4 gap-2 pt-4 border-t border-white/10 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="size-8 rounded-lg bg-white/15 flex items-center justify-center">
-                        <Mic className="size-4" />
-                      </div>
-                      <span className="text-[9px] mt-1">Sermons</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="size-8 rounded-lg bg-white/15 flex items-center justify-center">
-                        <Calendar className="size-4" />
-                      </div>
-                      <span className="text-[9px] mt-1">Events</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="size-8 rounded-lg bg-white/15 flex items-center justify-center">
-                        <HeartHandshake className="size-4" />
-                      </div>
-                      <span className="text-[9px] mt-1">Prayer</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                      <div className="size-8 rounded-lg bg-white/15 flex items-center justify-center">
-                        <Gift className="size-4" />
-                      </div>
-                      <span className="text-[9px] mt-1">Give</span>
-                    </div>
-                  </div>
+              <div className="relative w-full max-w-[320px] rounded-[3rem] bg-slate-900 p-3 shadow-2xl ring-1 ring-slate-900/20 shadow-blue-900/20">
+                {/* Phone Notch / Speaker */}
+                <div className="absolute top-0 left-1/2 -translate-x-1/2 h-5 w-28 bg-slate-900 rounded-b-xl z-20 flex items-center justify-center">
+                  <div className="w-10 h-1 bg-slate-700 rounded-full"></div>
+                </div>
+                
+                {/* Screen Container */}
+                <div className="overflow-hidden rounded-[2.5rem] bg-white relative aspect-[9/19] shadow-inner border border-slate-800">
+                  <img
+                    src="/app_screen.jpg"
+                    alt="Church Mobile App Interface"
+                    className="w-full h-full object-cover object-top select-none pointer-events-none"
+                  />
+                  {/* Subtle glass reflection effect */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/10 pointer-events-none" />
                 </div>
               </div>
             </div>
