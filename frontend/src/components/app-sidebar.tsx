@@ -39,132 +39,141 @@ import {
 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 
-const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-    role: "SUPER_ADMIN",
+// Navigation items for Church Admins (managing their specific local church)
+const churchAdminNav = [
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: <LayoutDashboard />,
   },
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <LayoutDashboard />,
-    },
-    {
-      title: "Churches",
-      url: "/churches",
-      icon: <Building2 />,
-      roles: ["SUPER_ADMIN"],
-    },
-    {
-      title: "Admin Management",
-      url: "/admin",
-      icon: <Shield />,
-      roles: ["SUPER_ADMIN", "ADMIN"],
-    },
-    {
-      title: "Media",
-      url: "/media",
-      icon: <Film />,
-      roles: ["SUPER_ADMIN"],
-    },
-    {
-      title: "User",
-      url: "/users",
-      icon: <User />,
-      roles: ["SUPER_ADMIN"],
-    },
-    {
-      title: "Sermons",
-      url: "/sermons",
-      icon: <Mic />,
-    },
-    {
-      title: "Gives",
-      url: "/giving",
-      icon: <Gift />,
-    },
-    {
-      title: "Prayer",
-      url: "/prayer",
-      icon: <HandHeart />,
-    },
-    {
-      title: "Community",
-      url: "/community",
-      icon: <Users />,
-    },
-    {
-      title: "Event",
-      url: "/events",
-      icon: <CalendarDays />,
-    },
-    {
-      title: "Devotionals",
-      url: "/devotionals",
-      icon: <BookOpen />,
-    },
-    {
-      title: "Bible",
-      url: "/bible",
-      icon: <Book />,
-    },
-    {
-      title: "Feedback",
-      url: "/feedback",
-      icon: <MessageSquare />,
-      roles: ["SUPER_ADMIN"],
-    },
-    {
-      title: "Watch Live",
-      url: "/watch-live",
-      icon: <Tv />,
-    },
-    {
-      title: "History and core Values",
-      url: "/history",
-      icon: <Landmark />,
-    },
-    {
-      title: "Contact & Mission",
-      url: "/contact-mission",
-      icon: <Phone />,
-    },
-    {
-      title: "Legal",
-      url: "/legal",
-      icon: <FileText />,
-      roles: ["SUPER_ADMIN", "ADMIN"],
-    },
-    {
-      title: "Notifications",
-      url: "/notifications",
-      icon: <Bell />,
-      roles: ["SUPER_ADMIN", "ADMIN"],
-    },
-    {
-      title: "API & Keys",
-      url: "/api-keys",
-      icon: <Key />,
-      roles: ["SUPER_ADMIN", "ADMIN"],
-    },
-    {
-      title: "Sunday Service Time",
-      url: "/sunday-service",
-      icon: <Clock />,
-    },
-  ],
+  {
+    title: "Sermons",
+    url: "/sermons",
+    icon: <Mic />,
+  },
+  {
+    title: "Gives",
+    url: "/giving",
+    icon: <Gift />,
+  },
+  {
+    title: "Prayer",
+    url: "/prayer",
+    icon: <HandHeart />,
+  },
+  {
+    title: "Community",
+    url: "/community",
+    icon: <Users />,
+  },
+  {
+    title: "Event",
+    url: "/events",
+    icon: <CalendarDays />,
+  },
+  {
+    title: "Devotionals",
+    url: "/devotionals",
+    icon: <BookOpen />,
+  },
+  {
+    title: "Bible",
+    url: "/bible",
+    icon: <Book />,
+  },
+  {
+    title: "Watch Live",
+    url: "/watch-live",
+    icon: <Tv />,
+  },
+  {
+    title: "History and core Values",
+    url: "/history",
+    icon: <Landmark />,
+  },
+  {
+    title: "Contact & Mission",
+    url: "/contact-mission",
+    icon: <Phone />,
+  },
+  {
+    title: "API & Keys",
+    url: "/api-keys",
+    icon: <Key />,
+  },
+  {
+    title: "Sunday Service Time",
+    url: "/sunday-service",
+    icon: <Clock />,
+  },
+]
+
+// Navigation items for Platform Super Admins (managing all churches and platform operations)
+const superAdminNav = [
+  {
+    title: "Platform Administration",
+    url: "/admin",
+    icon: <Shield />,
+  },
+  {
+    title: "All Churches",
+    url: "/churches",
+    icon: <Building2 />,
+  },
+  {
+    title: "All API Keys",
+    url: "/api-keys",
+    icon: <Key />,
+  },
+  {
+    title: "Platform Users",
+    url: "/users",
+    icon: <User />,
+  },
+  {
+    title: "Media Library",
+    url: "/media",
+    icon: <Film />,
+  },
+  {
+    title: "Legal Documents",
+    url: "/legal",
+    icon: <FileText />,
+  },
+  {
+    title: "Notifications",
+    url: "/notifications",
+    icon: <Bell />,
+  },
+  {
+    title: "Feedback & Reports",
+    url: "/feedback",
+    icon: <MessageSquare />,
+  },
+]
+
+const fallbackUser = {
+  name: "Administrator",
+  email: "admin@church.org",
+  avatar: "/logo.png",
+  role: "CHURCH_ADMIN",
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user, loading } = useAuth()
 
-  // Use the authenticated user, fallback to mocked data if null (for design purposes)
-  const activeUser = user || data.user
-  const churchName = (activeUser as any)?.church?.name || "Church Platform"
-  const churchLogo = (activeUser as any)?.church?.logo_url || "/logo.png"
+  // Use the authenticated user, fallback to default if loading
+  const activeUser = user || fallbackUser
+  const isSuperAdmin = activeUser.role === "SUPER_ADMIN"
+
+  const churchName = isSuperAdmin 
+    ? "Platform Administration" 
+    : (activeUser as any)?.church?.name || "Church Portal"
+  const churchLogo = isSuperAdmin
+    ? "/logo.png"
+    : (activeUser as any)?.church?.logo_url || "/logo.png"
+
+  const navItems = isSuperAdmin ? superAdminNav : churchAdminNav
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -175,14 +184,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               asChild
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href="/dashboard" className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-blue-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src={churchLogo} alt={churchName} className="size-full object-contain" />
+              <Link href={isSuperAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
+                <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${isSuperAdmin ? 'bg-amber-500/10 border-amber-500/30 text-amber-600' : 'bg-blue-50 border-slate-200'}`}>
+                  {isSuperAdmin ? (
+                    <Shield className="size-5" />
+                  ) : (
+                    <img src={churchLogo} alt={churchName} className="size-full object-contain" />
+                  )}
                 </div>
                 <div className="flex flex-col min-w-0 text-left">
                   <span className="text-sm font-semibold truncate leading-tight text-slate-900">{churchName}</span>
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                    {activeUser.role === "SUPER_ADMIN" ? "Platform Admin" : "Church Portal"}
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${isSuperAdmin ? 'text-amber-600' : 'text-blue-600'}`}>
+                    {isSuperAdmin ? "Super Admin Panel" : "Church Admin Panel"}
                   </span>
                 </div>
               </Link>
@@ -191,7 +204,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain.filter(item => !item.roles || (activeUser.role && item.roles.includes(activeUser.role.toUpperCase())))} />
+        <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={activeUser as any} />
