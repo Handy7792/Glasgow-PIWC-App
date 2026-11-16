@@ -5,14 +5,19 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
 
-  // Protect /admin and /dashboard routes
-  if ((pathname.startsWith('/admin') || pathname.startsWith('/dashboard')) && !token) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  // Allow /admin/login without token
+  if (pathname === '/admin/login') {
+    return NextResponse.next();
   }
 
-  // Redirect to dashboard if logged in and trying to access /login or /register
-  if ((pathname === '/login' || pathname === '/register') && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+  // Protect /admin routes - redirect to /admin/login if not logged in
+  if (pathname.startsWith('/admin') && !token) {
+    return NextResponse.redirect(new URL('/admin/login', request.url));
+  }
+
+  // Protect /dashboard routes - redirect to /login if not logged in
+  if (pathname.startsWith('/dashboard') && !token) {
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
   return NextResponse.next();
