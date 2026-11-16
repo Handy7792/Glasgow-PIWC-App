@@ -70,8 +70,9 @@ export const churchContext = async (
     }
 
     // 3. Fallback: if req.user is already populated
-    if (req.user && req.user.church && Types.ObjectId.isValid(req.user.church)) {
-      req.churchId = new Types.ObjectId(req.user.church);
+    const existingUser = (req as any).user;
+    if (existingUser && existingUser.church && Types.ObjectId.isValid(existingUser.church)) {
+      req.churchId = new Types.ObjectId(existingUser.church);
       return next();
     }
 

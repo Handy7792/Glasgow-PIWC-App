@@ -59,10 +59,19 @@ export const seedDefaultChurchAndMigrate = async () => {
       console.log(`✅ Bound ${adminUsers.length} admin user(s) to PIWC Stoneyburn`);
     }
 
-    // Set default church's admin_user if empty
-    if (!defaultChurch.admin_user) {
+    // Ensure PIWC Stoneyburn has its dedicated Church Admin
+    const piwcAdmin = await User.findOne({ email: 'piwcstoneyburn@gmail.com' });
+    if (piwcAdmin) {
+      if (piwcAdmin.role !== USER_ROLES.CHURCH_ADMIN || String(piwcAdmin.church) !== String(defaultChurchId)) {
+        piwcAdmin.role = USER_ROLES.CHURCH_ADMIN;
+        piwcAdmin.church = defaultChurchId as any;
+        await piwcAdmin.save();
+      }
+      defaultChurch.admin_user = piwcAdmin._id as any;
+      await defaultChurch.save();
+    } else {
       const superAdmin = await User.findOne({ role: USER_ROLES.SUPER_ADMIN });
-      if (superAdmin) {
+      if (superAdmin && !defaultChurch.admin_user) {
         defaultChurch.admin_user = superAdmin._id as any;
         await defaultChurch.save();
       }
