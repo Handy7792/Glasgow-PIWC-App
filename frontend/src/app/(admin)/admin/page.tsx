@@ -73,7 +73,7 @@ interface ChurchSummary {
 }
 
 export default function PlatformAdminPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, setActiveChurch } = useAuth();
   const router = useRouter();
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -124,6 +124,20 @@ export default function PlatformAdminPage() {
       admin.name.toLowerCase().includes(search.toLowerCase()) ||
       admin.email.toLowerCase().includes(search.toLowerCase())
   );
+
+  const handleVisitChurch = (church: ChurchSummary, path = "/dashboard") => {
+    setActiveChurch({
+      _id: church._id,
+      name: church.name,
+      slug: church.slug,
+      logo_url: church.logo_url,
+      city: church.city,
+      country: church.country,
+      isDefault: church.isDefault,
+    });
+    toast.success(`Managing ${church.name}`);
+    router.push(path);
+  };
 
   const handleAddSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -303,14 +317,19 @@ export default function PlatformAdminPage() {
                       <TableHead>Location</TableHead>
                       <TableHead>Admin User</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {churches.slice(0, 10).map((church) => (
-                      <TableRow key={church._id}>
+                      <TableRow
+                        key={church._id}
+                        className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
+                        onClick={() => handleVisitChurch(church, "/dashboard")}
+                      >
                         <TableCell>
                           <div className="flex items-center gap-2.5">
-                            <div className="size-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0">
+                            <div className="size-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border">
                               {church.logo_url ? (
                                 <img src={church.logo_url} alt={church.name} className="size-8 rounded-lg object-cover" />
                               ) : (
@@ -344,6 +363,17 @@ export default function PlatformAdminPage() {
                           <Badge variant={church.isActive ? "default" : "secondary"} className={church.isActive ? "bg-emerald-600 text-white" : ""}>
                             {church.isActive ? "Active" : "Inactive"}
                           </Badge>
+                        </TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="h-7 text-xs bg-primary hover:bg-primary/90 text-white flex items-center gap-1 shadow-xs"
+                            onClick={() => handleVisitChurch(church, "/dashboard")}
+                          >
+                            <span>Visit &amp; Manage</span>
+                            <ArrowRight className="size-3" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}

@@ -5,6 +5,17 @@ import Cookies from "js-cookie";
 import { apiFetch } from "./api";
 import { useRouter, usePathname } from "next/navigation";
 
+export interface ActiveChurch {
+  _id: string;
+  name: string;
+  slug?: string;
+  logo_url?: string;
+  city?: string;
+  country?: string;
+  isDefault?: boolean;
+  contact_email?: string;
+}
+
 interface User {
   _id: string;
   name: string;
@@ -16,20 +27,27 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
+  activeChurch: ActiveChurch | null;
   loading: boolean;
   login: (token: string, refreshToken: string, user: User, redirectUrl?: string) => void;
   logout: () => void;
+  setActiveChurch: (church: ActiveChurch | null) => void;
+  exitChurchMode: () => void;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
+  activeChurch: null,
   loading: true,
   login: () => {},
   logout: () => {},
+  setActiveChurch: () => {},
+  exitChurchMode: () => {},
 });
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [activeChurch, setActiveChurchState] = useState<ActiveChurch | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -56,6 +74,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               ...userData,
               avatar: userData.image || userData.avatar || "https://i.ibb.co/z5YHLV9/profile.png",
             });
+
+            // Set active church depending on role
+            if (userData.role !== "SUPER_ADMIN" && userData.church) {
+              const churchObj = typeof userData.church === "object" ? userData.church : { _id: userData.church, name: "Church" };
+              setActiveChurchState(churchObj);
+              Cookies.set("active_church_id", churchObj._id, { expires: 7 });
+            } else if (userData.role === "SUPER_ADMIN") {
+              const savedChurch = typeof window !== "undefined" ? localStorage.getItem("active_church_data") : null;
+              const savedChurchId = Cookies.get("active_church_id");
+              if (savedChurch && savedChurchId) {
+                try {
+                  const parsed = JSON.parse(savedChurch);
+                  if (parsed?._id === savedChurchId) {
+                    setActiveChurchState(parsed);
+                  }
+                } catch (e) {
+                  // ignore
+                }
+              }
+            }
           }
         } catch (error) {
           if (!Cookies.get("token")) {
@@ -82,6 +120,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     initAuth();
   }, [pathname, router]);
 
+  const setActiveChurch = (church: ActiveChurch | null) => {
+    if (church) {
+      Cookies.set("active_church_id", church._id, { expires: 7 });
+      if (typeof window !== "undefined") {
+        localStorage.setItem("active_church_data", JSON.stringify(church));
+      }
+      setActiveChurchState(church);
+    } else {
+      Cookies.remove("active_church_id");
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("active_church_data");
+      }
+      setActiveChurchState(null);
+    }
+  };
+
+  const exitChurchMode = () => {
+    setActiveChurch(null);
+    router.push("/churches");
+  };
+
   const login = (token: string, refreshToken: string, userData: any, redirectUrl?: string) => {
     Cookies.set("token", token, { expires: 7 });
     Cookies.set("refreshToken", refreshToken, { expires: 7 });
@@ -89,6 +148,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const churchId = userData?.church?._id || userData?.church;
     if (churchId && typeof churchId === "string") {
       Cookies.set("active_church_id", churchId, { expires: 7 });
+      if (typeof userData.church === "object") {
+        setActiveChurchState(userData.church);
+        if (typeof window !== "undefined") {
+          localStorage.setItem("active_church_data", JSON.stringify(userData.church));
+        }
+      }
     }
 
     setUser({
@@ -109,7 +174,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     Cookies.remove("token");
     Cookies.remove("refreshToken");
     Cookies.remove("active_church_id");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("active_church_data");
+    }
     setUser(null);
+    setActiveChurchState(null);
     if (pathname?.startsWith("/admin")) {
       router.push("/admin/login");
     } else {
@@ -118,7 +187,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, activeChurch, loading, login, logout, setActiveChurch, exitChurchMode }}>
       {children}
     </AuthContext.Provider>
   );

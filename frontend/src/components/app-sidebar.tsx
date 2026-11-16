@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -14,6 +15,15 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
 import { 
   LayoutDashboard, 
   Shield, 
@@ -35,11 +45,16 @@ import {
   FileText,
   MessageSquare,
   Key,
-  Building2
+  Building2,
+  ArrowLeft,
+  ChevronsUpDown,
+  Check,
+  Church as ChurchIcon,
 } from "lucide-react"
-import { useAuth } from "@/lib/auth-context"
+import { useAuth, ActiveChurch } from "@/lib/auth-context"
+import { apiFetch } from "@/lib/api"
 
-// Navigation items for Church Admins (managing their specific local church)
+// Navigation items for Church Content (the 13 church-level pages)
 const churchAdminNav = [
   {
     title: "Dashboard",
@@ -160,20 +175,41 @@ const fallbackUser = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { user, loading } = useAuth()
+  const { user, activeChurch, setActiveChurch, exitChurchMode, loading } = useAuth()
+  const pathname = usePathname()
+  const [churchList, setChurchList] = React.useState<ActiveChurch[]>([])
 
-  // Use the authenticated user, fallback to default if loading
   const activeUser = user || fallbackUser
   const isSuperAdmin = activeUser.role === "SUPER_ADMIN"
+  const isManagingChurch = isSuperAdmin && !!activeChurch
 
-  const churchName = isSuperAdmin 
-    ? "Platform Administration" 
+  // Fetch church list for quick switcher when super admin
+  React.useEffect(() => {
+    if (isSuperAdmin) {
+      apiFetch("/churches?limit=50")
+        .then(res => {
+          if (res?.success && res.data) {
+            setChurchList(res.data)
+          }
+        })
+        .catch(() => {})
+    }
+  }, [isSuperAdmin])
+
+  const churchName = isManagingChurch
+    ? activeChurch.name
+    : isSuperAdmin
+    ? "Platform Administration"
     : (activeUser as any)?.church?.name || "Church Portal"
-  const churchLogo = isSuperAdmin
+
+  const churchLogo = isManagingChurch
+    ? activeChurch.logo_url || "/logo.png"
+    : isSuperAdmin
     ? "/logo.png"
     : (activeUser as any)?.church?.logo_url || "/logo.png"
 
-  const navItems = isSuperAdmin ? superAdminNav : churchAdminNav
+  // If super admin is managing a church, or user is church admin, show the 13 church pages
+  const navItems = (isSuperAdmin && !isManagingChurch) ? superAdminNav : churchAdminNav
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -184,9 +220,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               asChild
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href={isSuperAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
-                <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${isSuperAdmin ? 'bg-amber-500/10 border-amber-500/30 text-amber-600' : 'bg-blue-50 border-slate-200'}`}>
-                  {isSuperAdmin ? (
+              <Link href={isManagingChurch ? "/dashboard" : isSuperAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
+                <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${
+                  isSuperAdmin && !isManagingChurch
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-600'
+                    : isManagingChurch
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-700'
+                    : 'bg-blue-50 border-slate-200'
+                }`}>
+                  {isSuperAdmin && !isManagingChurch ? (
                     <Shield className="size-5" />
                   ) : (
                     <img src={churchLogo} alt={churchName} className="size-full object-contain" />
@@ -194,14 +236,72 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 <div className="flex flex-col min-w-0 text-left">
                   <span className="text-sm font-semibold truncate leading-tight text-slate-900">{churchName}</span>
-                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${isSuperAdmin ? 'text-amber-600' : 'text-blue-600'}`}>
-                    {isSuperAdmin ? "Super Admin Panel" : "Church Admin Panel"}
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${
+                    isManagingChurch ? 'text-amber-600' : isSuperAdmin ? 'text-amber-600' : 'text-blue-600'
+                  }`}>
+                    {isManagingChurch ? "Managing Church" : isSuperAdmin ? "Super Admin Panel" : "Church Admin Panel"}
                   </span>
                 </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+
+        {/* Super Admin Church Impersonation Controls */}
+        {isManagingChurch && (
+          <div className="px-2 pt-1 pb-1 space-y-1.5">
+            {/* Quick Switcher Dropdown */}
+            {churchList.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full justify-between text-xs h-7 px-2 font-normal border-amber-300 dark:border-amber-700 bg-amber-500/10 hover:bg-amber-500/20 text-slate-900 dark:text-slate-100"
+                  >
+                    <div className="flex items-center gap-1.5 truncate">
+                      <ChurchIcon className="size-3 text-amber-600 shrink-0" />
+                      <span className="truncate">{activeChurch.name}</span>
+                    </div>
+                    <ChevronsUpDown className="size-3 text-muted-foreground shrink-0" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56 max-h-80 overflow-y-auto">
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">Switch Active Church</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {churchList.map(c => (
+                    <DropdownMenuItem
+                      key={c._id}
+                      onClick={() => setActiveChurch(c)}
+                      className="flex items-center justify-between text-xs cursor-pointer py-1.5"
+                    >
+                      <span className="truncate">{c.name}</span>
+                      {activeChurch._id === c._id && <Check className="size-3.5 text-amber-600" />}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={exitChurchMode}
+                    className="text-xs text-amber-700 dark:text-amber-400 font-semibold cursor-pointer py-1.5"
+                  >
+                    <ArrowLeft className="size-3.5 mr-2" />
+                    Exit to Platform Admin
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exitChurchMode}
+              className="w-full text-[11px] flex items-center justify-center gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium h-7 shadow-xs"
+            >
+              <ArrowLeft className="size-3" />
+              <span>Back to Platform Admin</span>
+            </Button>
+          </div>
+        )}
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navItems} />
