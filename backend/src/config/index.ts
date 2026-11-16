@@ -11,7 +11,11 @@ export default {
   database_url: process.env.DATABASE_URL,
   node_env: process.env.NODE_ENV,
   port: process.env.PORT || '5000',
-  cors_origin: process.env.CORS_ORIGIN || '*',
+  cors_origin: process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.includes(',')
+      ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim())
+      : process.env.CORS_ORIGIN
+    : '*',
   bcrypt_salt_rounds: process.env.BCRYPT_SALT_ROUNDS || '10',
   jwt: {
     jwt_secret: process.env.JWT_SECRET || 'dev-secret',

@@ -29,3 +29,5 @@ Thumbs.db
 
 # Lock files (keep package-lock.json only)
 yarn.lock
+
+.env.deployed
