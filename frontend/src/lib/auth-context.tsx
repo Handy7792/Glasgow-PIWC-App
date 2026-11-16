@@ -85,6 +85,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = (token: string, refreshToken: string, userData: any, redirectUrl?: string) => {
     Cookies.set("token", token, { expires: 7 });
     Cookies.set("refreshToken", refreshToken, { expires: 7 });
+
+    const churchId = userData?.church?._id || userData?.church;
+    if (churchId && typeof churchId === "string") {
+      Cookies.set("active_church_id", churchId, { expires: 7 });
+    }
+
     setUser({
       ...userData,
       avatar: userData.image || userData.avatar || "https://i.ibb.co/z5YHLV9/profile.png",
@@ -102,6 +108,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const logout = () => {
     Cookies.remove("token");
     Cookies.remove("refreshToken");
+    Cookies.remove("active_church_id");
     setUser(null);
     if (pathname?.startsWith("/admin")) {
       router.push("/admin/login");

@@ -11,13 +11,16 @@ import {
 // Initialize cache
 const youtubeCache = new NodeCache({ stdTTL: 60 });
 
-const getSettings = async () => {
-  return await (WatchLiveSettings as any).getSettings();
+const getSettings = async (churchId?: any) => {
+  return await (WatchLiveSettings as any).getSettings(churchId);
 };
 
-const updateSettings = async (payload: Partial<IWatchLiveSettings>) => {
-  const settings = await getSettings();
+const updateSettings = async (payload: Partial<IWatchLiveSettings>, churchId?: any) => {
+  const settings = await getSettings(churchId);
   (settings as any).set(payload);
+  if (churchId && !settings.church) {
+    settings.church = churchId;
+  }
   await settings.save();
   
   // Clear cache if API key or channel ID changes
@@ -28,11 +31,13 @@ const updateSettings = async (payload: Partial<IWatchLiveSettings>) => {
   return settings;
 };
 
-const getPlatforms = async () => {
-  // Ensure YouTube platform exists
-  let youtubePlatform = await WatchLivePlatform.findOne({ isYoutube: true });
+const getPlatforms = async (churchId?: any) => {
+  const query = churchId ? { church: churchId } : {};
+  // Ensure YouTube platform exists for this church
+  let youtubePlatform = await WatchLivePlatform.findOne({ isYoutube: true, ...query });
   if (!youtubePlatform) {
     youtubePlatform = await WatchLivePlatform.create({
+      church: churchId,
       label: 'YouTube Live',
       description: 'Opens YouTube in browser',
       icon: 'youtube',
@@ -43,7 +48,7 @@ const getPlatforms = async () => {
     });
   }
   
-  return await WatchLivePlatform.find().sort({ sortOrder: 1 });
+  return await WatchLivePlatform.find(query).sort({ sortOrder: 1 });
 };
 
 const addPlatform = async (payload: Partial<IWatchLivePlatform>) => {

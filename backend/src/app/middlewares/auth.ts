@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import { Types } from 'mongoose';
 import config from '../../config';
 import ApiError from '../../errors/ApiError';
 import { jwtHelper } from '../../helpers/jwtHelper';
@@ -37,6 +38,14 @@ const auth =
           });
           //set user to header
           req.user = verifyUser;
+
+          // If churchContext ran before token decode, ensure churchId is set now
+          if (verifyUser.church && !req.churchId) {
+            const rawChurch = verifyUser.church?._id || verifyUser.church;
+            if (rawChurch) {
+              req.churchId = new Types.ObjectId(rawChurch);
+            }
+          }
 
           //guard user
           if (roles.length) {

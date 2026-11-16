@@ -3,15 +3,17 @@ import { StatusCodes } from 'http-status-codes';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { DevotionalsService } from './devotionals.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const getDevotionals = catchAsync(async (req: Request, res: Response) => {
   const page = Number(req.query.page) || 1;
   const limit = Number(req.query.limit) || 20;
-  const isAdmin = req.user && (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN');
+  const isAdmin = req.user && (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN' || req.user.role === 'CHURCH_ADMIN');
   const includeDrafts = isAdmin;
   const userId = req.user?.id;
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
 
-  const result = await DevotionalsService.getDevotionals(page, limit, includeDrafts, userId);
+  const result = await DevotionalsService.getDevotionals(page, limit, includeDrafts, userId, churchId);
 
   sendResponse(res, {
     success: true,
@@ -88,6 +90,9 @@ const getReadStatus = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createDevotional = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await DevotionalsService.createDevotional(req.body);
 
   sendResponse(res, {
@@ -121,7 +126,8 @@ const deleteDevotional = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getStats = catchAsync(async (req: Request, res: Response) => {
-  const result = await DevotionalsService.getStats();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await DevotionalsService.getStats(churchId);
 
   sendResponse(res, {
     success: true,

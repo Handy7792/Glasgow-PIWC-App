@@ -160,6 +160,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   // Use the authenticated user, fallback to mocked data if null (for design purposes)
   const activeUser = user || data.user
+  const churchName = (activeUser as any)?.church?.name || "Church Platform"
+  const churchLogo = (activeUser as any)?.church?.logo_url || "/logo.png"
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -170,9 +172,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               asChild
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href="/">
-                <img src="/logo.png" alt="PIWC Stoneyburn Logo" className="size-5 object-contain" />
-                <span className="text-base font-semibold">PIWC Stoneyburn</span>
+              <Link href="/dashboard" className="flex items-center gap-2.5">
+                <div className="size-8 rounded-lg bg-blue-50 border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src={churchLogo} alt={churchName} className="size-full object-contain" />
+                </div>
+                <div className="flex flex-col min-w-0 text-left">
+                  <span className="text-sm font-semibold truncate leading-tight text-slate-900">{churchName}</span>
+                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                    {activeUser.role === "SUPER_ADMIN" ? "Platform Admin" : "Church Portal"}
+                  </span>
+                </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

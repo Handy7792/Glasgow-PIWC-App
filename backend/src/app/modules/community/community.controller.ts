@@ -5,9 +5,10 @@ import { CommunityService } from './community.service';
 import { USER_ROLES } from '../../../enums/user';
 
 const getAllGroups = catchAsync(async (req: Request, res: Response) => {
-  const isAdmin = req.user?.role === USER_ROLES.SUPER_ADMIN || req.user?.role === USER_ROLES.ADMIN;
+  const isAdmin = req.user?.role === USER_ROLES.SUPER_ADMIN || req.user?.role === USER_ROLES.ADMIN || req.user?.role === USER_ROLES.CHURCH_ADMIN;
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
-  const result = await CommunityService.getAllGroups(isAdmin);
+  const result = await CommunityService.getAllGroups(isAdmin, churchId);
   
   sendResponse(res, {
     statusCode: 200,
@@ -30,6 +31,9 @@ const getGroupById = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createGroup = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await CommunityService.createGroup(req.body);
   
   sendResponse(res, {
@@ -77,7 +81,8 @@ const reorderGroups = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getStats = catchAsync(async (req: Request, res: Response) => {
-  const result = await CommunityService.getStats();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await CommunityService.getStats(churchId);
   
   sendResponse(res, {
     statusCode: 200,

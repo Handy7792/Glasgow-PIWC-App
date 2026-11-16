@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import { CommunityGroup } from './community.model';
 import { ICommunityGroup, IPlatform } from './community.interface';
 
@@ -12,8 +13,11 @@ const getPlatformLabel = (platform: IPlatform): string => {
   }
 };
 
-const getAllGroups = async (isAdmin: boolean) => {
-  const query = isAdmin ? {} : { isActive: true };
+const getAllGroups = async (isAdmin: boolean, churchId?: any) => {
+  const query: any = isAdmin ? {} : { isActive: true };
+  if (churchId) {
+    query.church = churchId;
+  }
   const groups = await CommunityGroup.find(query).sort({ sortOrder: 1, createdAt: -1 }).lean();
   
   return groups.map(g => ({
@@ -88,11 +92,13 @@ const reorderGroups = async (items: { id: string; sortOrder: number }[]) => {
   return result;
 };
 
-const getStats = async () => {
-  const totalGroups = await CommunityGroup.countDocuments();
-  const activeGroups = await CommunityGroup.countDocuments({ isActive: true });
+const getStats = async (churchId?: any) => {
+  const churchFilter = churchId ? { church: churchId } : {};
+  const totalGroups = await CommunityGroup.countDocuments(churchFilter);
+  const activeGroups = await CommunityGroup.countDocuments({ isActive: true, ...churchFilter });
   
   const platformStats = await CommunityGroup.aggregate([
+    ...(churchId ? [{ $match: { church: new Types.ObjectId(churchId) } }] : []),
     {
       $group: {
         _id: '$platform',

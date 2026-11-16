@@ -4,6 +4,7 @@ import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { AdminService } from './admin.service';
 import { ChurchInfo } from '../churchInfo/churchInfo.model';
+import { USER_ROLES } from '../../../enums/user';
 
 const getAllAdmins = catchAsync(async (req: Request, res: Response) => {
   const result = await AdminService.getAllAdminsToDB();
@@ -58,7 +59,8 @@ const updateProfile = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getDashboard = catchAsync(async (req: Request, res: Response) => {
-  const result = await AdminService.getDashboard();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await AdminService.getDashboard(churchId ? churchId.toString() : undefined);
   sendResponse(res, {
     success: true,
     statusCode: StatusCodes.OK,

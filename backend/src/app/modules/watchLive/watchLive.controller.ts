@@ -3,6 +3,7 @@ import httpStatus from 'http-status-codes';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { WatchLiveService } from './watchLive.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const getYoutubeStatus = catchAsync(async (req: Request, res: Response) => {
   const result = await WatchLiveService.getYoutubeStatus();
@@ -36,7 +37,8 @@ const getChannelInfo = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getPlatforms = catchAsync(async (req: Request, res: Response) => {
-  const result = await WatchLiveService.getPlatforms();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await WatchLiveService.getPlatforms(churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -46,7 +48,8 @@ const getPlatforms = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getServiceInfo = catchAsync(async (req: Request, res: Response) => {
-  const settings = await WatchLiveService.getSettings();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const settings = await WatchLiveService.getSettings(churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -62,7 +65,8 @@ const getServiceInfo = catchAsync(async (req: Request, res: Response) => {
 // Admin endpoints
 
 const getSettings = catchAsync(async (req: Request, res: Response) => {
-  const settings = await WatchLiveService.getSettings();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const settings = await WatchLiveService.getSettings(churchId);
   
   // Mask the API key
   const maskKey = (key: string) => {
@@ -92,7 +96,8 @@ const updateSettings = catchAsync(async (req: Request, res: Response) => {
     delete payload.youtubeApiKey;
   }
 
-  const result = await WatchLiveService.updateSettings(payload);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await WatchLiveService.updateSettings(payload, churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,

@@ -118,6 +118,8 @@ const getUserProfileFromDB = async (
     ? isExistUser.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase()
     : 'U';
 
+  const populatedUser = await User.findById(id).populate('church', 'name slug logo_url city country').lean();
+
   return {
     user: {
       id: (isExistUser as any)._id,
@@ -127,6 +129,7 @@ const getUserProfileFromDB = async (
       member_since: new Date((isExistUser as any).createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
       status: 'ACTIVE MEMBER', // Hardcoded as per UI screenshot
       role: isExistUser.role,
+      church: (populatedUser as any)?.church || (isExistUser as any).church,
     },
     giving_summary: givingSummary,
     saved_sermons: savedSermons,

@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { Church } from '../modules/church/church.model';
+import { jwtHelper } from '../../helpers/jwtHelper';
+import config from '../../config';
 
 // Extend Express Request interface locally or attach to req
 declare global {
@@ -51,7 +53,23 @@ export const churchContext = async (
       return next();
     }
 
-    // 2. If authenticated user has church assigned
+    // 2. If Authorization Bearer header is present, decode token to resolve church
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.split(' ')[1];
+        const decoded: any = jwtHelper.verifyToken(token, config.jwt.jwt_secret as string);
+        const userChurch = decoded?.church?._id || decoded?.church;
+        if (userChurch && Types.ObjectId.isValid(userChurch)) {
+          req.churchId = new Types.ObjectId(userChurch);
+          return next();
+        }
+      } catch (e) {
+        // Continue if token decode fails; auth middleware handles invalid tokens later
+      }
+    }
+
+    // 3. Fallback: if req.user is already populated
     if (req.user && req.user.church && Types.ObjectId.isValid(req.user.church)) {
       req.churchId = new Types.ObjectId(req.user.church);
       return next();

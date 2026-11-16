@@ -126,12 +126,14 @@ const updateProfileToDB = async (
   return updateDoc;
 };
 
-const getDashboard = async () => {
+const getDashboard = async (churchId?: string) => {
   const now = new Date();
   const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const startOfYear = new Date(now.getFullYear(), 0, 1);
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const todayStr = now.toISOString().split('T')[0];
+
+  const churchFilter = churchId ? { church: churchId } : {};
 
   const [
     totalUsers,
@@ -151,22 +153,22 @@ const getDashboard = async () => {
     givingThisMonth,
     recentUsers,
   ] = await Promise.all([
-    User.countDocuments({ role: USER_ROLES.USER }),
-    User.countDocuments({ role: USER_ROLES.USER, createdAt: { $gte: startOfMonth } }),
-    Sermon.countDocuments(),
-    Event.countDocuments({ isDraft: false }),
-    Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false }),
+    User.countDocuments({ role: USER_ROLES.USER, ...churchFilter }),
+    User.countDocuments({ role: USER_ROLES.USER, createdAt: { $gte: startOfMonth }, ...churchFilter }),
+    Sermon.countDocuments(churchFilter),
+    Event.countDocuments({ isDraft: false, ...churchFilter }),
+    Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false, ...churchFilter }),
     EventRSVP.countDocuments(),
-    Devotional.countDocuments({ isDraft: false }),
+    Devotional.countDocuments({ isDraft: false, ...churchFilter }),
     DevotionalRead.countDocuments(),
-    PrayerRequest.countDocuments(),
-    PrayerRequest.countDocuments({ status: 'active' }),
+    PrayerRequest.countDocuments(churchFilter),
+    PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
     PrayerInteraction.countDocuments(),
-    CommunityGroup.countDocuments(),
-    CommunityGroup.countDocuments({ isActive: true }),
-    GivingTransaction.find({ createdAt: { $gte: startOfYear }, status: 'completed' }).lean(),
-    GivingTransaction.find({ createdAt: { $gte: startOfMonth }, status: 'completed' }).lean(),
-    User.find({ role: USER_ROLES.USER }).sort({ createdAt: -1 }).limit(5).select('name email image createdAt').lean(),
+    CommunityGroup.countDocuments(churchFilter),
+    CommunityGroup.countDocuments({ isActive: true, ...churchFilter }),
+    GivingTransaction.find({ createdAt: { $gte: startOfYear }, status: 'completed', ...churchFilter }).lean(),
+    GivingTransaction.find({ createdAt: { $gte: startOfMonth }, status: 'completed', ...churchFilter }).lean(),
+    User.find({ role: USER_ROLES.USER, ...churchFilter }).sort({ createdAt: -1 }).limit(5).select('name email image createdAt').lean(),
   ]);
 
   const givingTotalYear = givingThisYear.reduce((sum: number, t: any) => sum + t.amount, 0);

@@ -3,12 +3,14 @@ import { StatusCodes } from 'http-status-codes';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { GivingService } from './giving.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const getFunds = catchAsync(async (req: Request, res: Response) => {
-  const isAdmin = req.user && (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN');
+  const isAdmin = req.user && (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN' || req.user.role === 'CHURCH_ADMIN');
   const activeOnly = !isAdmin; // Admins see all funds, regular users see only active
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
 
-  const result = await GivingService.getFunds(activeOnly);
+  const result = await GivingService.getFunds(activeOnly, churchId);
 
   sendResponse(res, {
     success: true,
@@ -19,6 +21,9 @@ const getFunds = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createFund = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await GivingService.createFund(req.body);
 
   sendResponse(res, {

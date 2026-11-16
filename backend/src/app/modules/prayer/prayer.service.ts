@@ -30,17 +30,20 @@ const getRequests = async (
   page: number = 1,
   limit: number = 10,
   user?: JwtPayload,
-  deviceFingerprint?: string
+  deviceFingerprint?: string,
+  churchId?: any
 ) => {
   const skip = (page - 1) * limit;
 
+  const churchFilter = churchId ? { church: churchId } : {};
+
   const [data, total] = await Promise.all([
-    PrayerRequest.find({ status: 'active' })
+    PrayerRequest.find({ status: 'active', ...churchFilter })
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
-    PrayerRequest.countDocuments({ status: 'active' }),
+    PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
   ]);
 
   const totalPage = Math.ceil(total / limit);
@@ -202,10 +205,11 @@ const deleteRequest = async (id: string, user?: JwtPayload, deviceFingerprint?: 
   return deleted;
 };
 
-const getStats = async () => {
+const getStats = async (churchId?: any) => {
+  const churchFilter = churchId ? { church: churchId } : {};
   const [totalRequests, activeRequests, totalPrays] = await Promise.all([
-    PrayerRequest.countDocuments(),
-    PrayerRequest.countDocuments({ status: 'active' }),
+    PrayerRequest.countDocuments(churchFilter),
+    PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
     PrayerInteraction.countDocuments(),
   ]);
 

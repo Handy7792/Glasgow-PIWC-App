@@ -104,15 +104,17 @@ const autoScheduleDevotionals = async () => {
   }
 };
 
-const getDevotionals = async (page: number = 1, limit: number = 20, includeDrafts: boolean = false, userId?: string) => {
+const getDevotionals = async (page: number = 1, limit: number = 20, includeDrafts: boolean = false, userId?: string, churchId?: any) => {
   await autoScheduleDevotionals();
   const skip = (page - 1) * limit;
 
   let devotionals: any[] = [];
   let total = 0;
 
+  const churchFilter = churchId ? { church: churchId } : {};
+
   if (includeDrafts) {
-    const query = {};
+    const query = { ...churchFilter };
     const [docs, count] = await Promise.all([
       Devotional.find(query).sort({ _id: -1 }).skip(skip).limit(limit).lean(),
       Devotional.countDocuments(query),
@@ -122,7 +124,7 @@ const getDevotionals = async (page: number = 1, limit: number = 20, includeDraft
   } else {
     const todayStr = await getEffectiveTodayString();
     const pipeline: any[] = [
-      { $match: { isDraft: false } },
+      { $match: { isDraft: false, ...churchFilter } },
       {
         $addFields: {
           effectiveDate: {
@@ -281,13 +283,14 @@ const deleteDevotional = async (id: string) => {
   return mapDevotional(deleted);
 };
 
-const getStats = async () => {
+const getStats = async (churchId?: any) => {
+  const churchFilter = churchId ? { church: churchId } : {};
   const todayStr = await getEffectiveTodayString();
   const [totalDevotionals, totalReads, allReads, upcomingScheduled] = await Promise.all([
-    Devotional.countDocuments(),
+    Devotional.countDocuments(churchFilter),
     DevotionalRead.countDocuments(),
     DevotionalRead.find().populate('devotionalId').lean(),
-    Devotional.countDocuments({ isDraft: false, assignedDateString: { $gt: todayStr } }),
+    Devotional.countDocuments({ isDraft: false, assignedDateString: { $gt: todayStr }, ...churchFilter }),
   ]);
 
   const uniqueReaders = new Set(allReads.map(r => r.userId)).size;

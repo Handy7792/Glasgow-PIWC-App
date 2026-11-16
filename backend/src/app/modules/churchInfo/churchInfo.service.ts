@@ -22,21 +22,29 @@ const defaultChurchInfo: Partial<IChurchInfo> = {
   updated_by: "System Initializer"
 };
 
-const getChurchInfo = async () => {
-  let info = await ChurchInfo.findOne();
+const getChurchInfo = async (churchId?: any) => {
+  const query = churchId ? { church: churchId } : {};
+  let info = await ChurchInfo.findOne(query);
   
   if (!info) {
-    info = await ChurchInfo.create(defaultChurchInfo);
+    info = await ChurchInfo.create({
+      ...defaultChurchInfo,
+      ...(churchId ? { church: churchId } : {}),
+    });
   }
   
   return info;
 };
 
-const updateChurchInfo = async (payload: Partial<IChurchInfo>, adminName: string) => {
+const updateChurchInfo = async (payload: Partial<IChurchInfo>, adminName: string, churchId?: any) => {
   payload.updated_at = new Date();
   payload.updated_by = adminName;
+  if (churchId) {
+    payload.church = churchId;
+  }
   
-  const existing = await ChurchInfo.findOne();
+  const query = churchId ? { church: churchId } : {};
+  const existing = await ChurchInfo.findOne(query);
   
   if (existing) {
     return await ChurchInfo.findByIdAndUpdate(existing._id, payload, { new: true, runValidators: true });

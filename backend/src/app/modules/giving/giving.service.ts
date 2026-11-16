@@ -30,9 +30,12 @@ const seedBankDetailsIfEmpty = async () => {
   }
 };
 
-const getFunds = async (activeOnly: boolean = true) => {
+const getFunds = async (activeOnly: boolean = true, churchId?: any) => {
   await seedFundsIfEmpty();
-  const query = activeOnly ? { isActive: true } : {};
+  const query: any = activeOnly ? { isActive: true } : {};
+  if (churchId) {
+    query.church = churchId;
+  }
   return await GivingFund.find(query).sort({ sortOrder: 1 }).lean();
 };
 

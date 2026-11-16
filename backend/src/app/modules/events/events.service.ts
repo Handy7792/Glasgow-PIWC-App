@@ -89,9 +89,18 @@ const mapEvent = (e: any, currentUserId?: string, rsvps: any[] = [], timezone: s
   };
 };
 
-const getEvents = async (page: number = 1, limit: number = 20, isPast: boolean | null = false, category?: string, currentUserId?: string, includeDrafts: boolean = false, onlyRsvpd: boolean = false) => {
+const getEvents = async (
+  page: number = 1,
+  limit: number = 20,
+  isPast: boolean | null = false,
+  category?: string,
+  currentUserId?: string,
+  includeDrafts: boolean = false,
+  onlyRsvpd: boolean = false,
+  churchId?: any
+) => {
   const skip = (page - 1) * limit;
-  const churchInfo = await ChurchInfo.findOne().lean();
+  const churchInfo = await ChurchInfo.findOne(churchId ? { church: churchId } : {}).lean();
   const tz = churchInfo?.timezone || 'UTC';
   
   // Use the timezone to get the current date midnight in UTC terms for accurate day filtering
@@ -106,6 +115,7 @@ const getEvents = async (page: number = 1, limit: number = 20, isPast: boolean |
 
   let query: any = {};
   if (!includeDrafts) query.isDraft = false;
+  if (churchId) query.church = churchId;
 
   if (isPast === true) {
     query.date = { $lt: startOfToday };
@@ -299,8 +309,9 @@ const deleteCategory = async (id: string) => {
 };
 
 // Stats
-const getStats = async () => {
-  const churchInfo = await ChurchInfo.findOne().lean();
+const getStats = async (churchId?: any) => {
+  const churchFilter = churchId ? { church: churchId } : {};
+  const churchInfo = await ChurchInfo.findOne(churchFilter).lean();
   const tz = churchInfo?.timezone || 'UTC';
   
   const now = new Date();
@@ -314,11 +325,12 @@ const getStats = async () => {
   const nextWeek = new Date(startOfToday.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   const [totalUpcoming, totalPast, upcomingThisWeek, totalRsvps, eventsWithRsvps, allCategories] = await Promise.all([
-    Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false }),
-    Event.countDocuments({ date: { $lt: startOfToday }, isDraft: false }),
-    Event.countDocuments({ date: { $gte: startOfToday, $lt: nextWeek }, isDraft: false }),
+    Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false, ...churchFilter }),
+    Event.countDocuments({ date: { $lt: startOfToday }, isDraft: false, ...churchFilter }),
+    Event.countDocuments({ date: { $gte: startOfToday, $lt: nextWeek }, isDraft: false, ...churchFilter }),
     EventRSVP.countDocuments(),
     Event.aggregate([
+      ...(churchId ? [{ $match: { church: new Types.ObjectId(churchId) } }] : []),
       {
         $lookup: {
           from: 'eventrsvps',
@@ -336,7 +348,7 @@ const getStats = async () => {
       },
       { $sort: { rsvpCount: -1 } }
     ]),
-    EventCategory.find().lean()
+    EventCategory.find(churchFilter).lean()
   ]);
 
   const avgAttendance = eventsWithRsvps.length > 0 ? Math.round(totalRsvps / eventsWithRsvps.length) : 0;

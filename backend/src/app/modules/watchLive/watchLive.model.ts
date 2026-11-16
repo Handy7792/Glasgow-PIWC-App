@@ -15,11 +15,12 @@ const WatchLiveSettingsSchema = new Schema<IWatchLiveSettingsDoc>(
   }
 );
 
-// We want to ensure only one settings document exists
-WatchLiveSettingsSchema.statics.getSettings = async function () {
-  let settings = await this.findOne();
+// We want to ensure settings document exists per church (or fallback)
+WatchLiveSettingsSchema.statics.getSettings = async function (churchId?: any) {
+  const query = churchId ? { church: churchId } : {};
+  let settings = await this.findOne(query);
   if (!settings) {
-    settings = await this.create({});
+    settings = await this.create(churchId ? { church: churchId } : {});
   }
   return settings;
 };

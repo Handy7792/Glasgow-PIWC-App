@@ -3,14 +3,16 @@ import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { StatusCodes } from 'http-status-codes';
 import { EventsService } from './events.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const getUpcomingEvents = catchAsync(async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 20;
   const category = req.query.category as string;
   const userId = req.user?.id || (req.query.userId as string);
+  const churchId = req.churchId;
   
-  const result = await EventsService.getEvents(page, limit, false, category, userId, false);
+  const result = await EventsService.getEvents(page, limit, false, category, userId, false, false, churchId);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -56,14 +58,12 @@ const getAdminEvents = catchAsync(async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 100;
   const category = req.query.category as string;
-  // If status is passed we can filter by upcoming/past, else get all
   const status = req.query.status as string; 
   let isPast = false;
   if(status === 'past') isPast = true;
-  // Note: currently getEvents splits past and upcoming strictly. 
-  // Let's modify getting all for admin if we need it, but for now we'll just use the existing method.
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
-  const result = await EventsService.getEvents(page, limit, isPast, category, undefined, true);
+  const result = await EventsService.getEvents(page, limit, isPast, category, undefined, true, false, churchId);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -106,6 +106,9 @@ const rsvpEvent = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createEvent = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await EventsService.createEvent(req.body);
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
@@ -176,7 +179,8 @@ const deleteCategory = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getStats = catchAsync(async (req: Request, res: Response) => {
-  const result = await EventsService.getStats();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await EventsService.getStats(churchId);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,

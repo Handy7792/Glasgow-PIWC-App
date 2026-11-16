@@ -3,8 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { PrayerService } from './prayer.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const createRequest = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await PrayerService.createRequest(req.body, req.user);
 
   sendResponse(res, {
@@ -19,8 +23,9 @@ const getRequests = catchAsync(async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 10;
   const deviceFingerprint = req.query.device_fingerprint as string | undefined;
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
-  const result = await PrayerService.getRequests(page, limit, req.user, deviceFingerprint);
+  const result = await PrayerService.getRequests(page, limit, req.user, deviceFingerprint, churchId);
 
   sendResponse(res, {
     success: true,
@@ -91,7 +96,8 @@ const deleteRequest = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getStats = catchAsync(async (req: Request, res: Response) => {
-  const result = await PrayerService.getStats();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await PrayerService.getStats(churchId);
 
   sendResponse(res, {
     success: true,

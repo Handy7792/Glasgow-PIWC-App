@@ -2,9 +2,11 @@ import { Request, Response } from 'express';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { ChurchInfoService } from './churchInfo.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const getChurchInfo = catchAsync(async (req: Request, res: Response) => {
-  const result = await ChurchInfoService.getChurchInfo();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await ChurchInfoService.getChurchInfo(churchId);
   
   sendResponse(res, {
     statusCode: 200,
@@ -15,7 +17,8 @@ const getChurchInfo = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAdminChurchInfo = catchAsync(async (req: Request, res: Response) => {
-  const result = await ChurchInfoService.getChurchInfo();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await ChurchInfoService.getChurchInfo(churchId);
   
   sendResponse(res, {
     statusCode: 200,
@@ -28,8 +31,9 @@ const getAdminChurchInfo = catchAsync(async (req: Request, res: Response) => {
 const updateChurchInfo = catchAsync(async (req: Request, res: Response) => {
   // Try to use email if available, otherwise name, fallback to "Admin"
   const adminName = req.user?.email || req.user?.name || 'Admin';
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
-  const result = await ChurchInfoService.updateChurchInfo(req.body, adminName);
+  const result = await ChurchInfoService.updateChurchInfo(req.body, adminName, churchId);
   
   sendResponse(res, {
     statusCode: 200,
@@ -40,7 +44,8 @@ const updateChurchInfo = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getContactAndMission = catchAsync(async (req: Request, res: Response) => {
-  const result = await ChurchInfoService.getChurchInfo();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await ChurchInfoService.getChurchInfo(churchId);
   
   sendResponse(res, {
     statusCode: 200,

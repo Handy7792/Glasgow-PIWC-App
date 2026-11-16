@@ -29,6 +29,12 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
   if (token) {
     headers.set('Authorization', token.startsWith('Bearer') ? token : `Bearer ${token}`);
   }
+
+  // Auto-forward active church ID if available in cookie/storage
+  const activeChurchId = Cookies.get('active_church_id');
+  if (activeChurchId && !headers.has('x-church-id')) {
+    headers.set('x-church-id', activeChurchId);
+  }
   
   if (!(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
