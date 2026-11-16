@@ -3,6 +3,11 @@ import { IPrayerRequest, IPrayerInteraction, PrayerRequestModel, PrayerInteracti
 
 const prayerRequestSchema = new Schema<IPrayerRequest, PrayerRequestModel>(
   {
+    church: {
+      type: Schema.Types.ObjectId,
+      ref: 'Church',
+      index: true,
+    },
     author_name: {
       type: String,
       default: 'Anonymous',

@@ -73,13 +73,19 @@ export const verifyApiKeyRequest = async (
     $set: { lastUsedAt: new Date() },
   }).exec().catch(() => {});
 
+  // Automatically bind request to church boundary
+  if (apiKey.church) {
+    req.churchId = apiKey.church;
+  }
+
   // Populate req.user so downstream handlers relying on auth have user info
   const creator = apiKey.createdBy as any;
   req.user = {
     id: creator?._id?.toString() || apiKey._id.toString(),
     _id: creator?._id?.toString() || apiKey._id.toString(),
     email: creator?.email || 'api-key@system.local',
-    role: creator?.role || USER_ROLES.ADMIN,
+    role: creator?.role || USER_ROLES.CHURCH_ADMIN,
+    church: apiKey.church,
   };
 
   return true;

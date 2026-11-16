@@ -98,6 +98,13 @@ class ApiClient extends GetxService {
       }
     }
 
+    try {
+      final churchId = await StorageService.getString('active_church_id');
+      if (churchId.isNotEmpty) {
+        options.headers['x-church-id'] = churchId;
+      }
+    } catch (_) {}
+
     AppLogger.request(options);
     return handler.next(options);
   }

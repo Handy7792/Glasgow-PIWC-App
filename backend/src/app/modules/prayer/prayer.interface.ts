@@ -1,6 +1,7 @@
 import { Model, Types } from 'mongoose';
 
 export type IPrayerRequest = {
+  church?: Types.ObjectId;
   author_name?: string;
   author_user_id?: Types.ObjectId;
   content: string;

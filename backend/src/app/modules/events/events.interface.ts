@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 
 export interface IEventCategory {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   label: string;
   color: string;
   sortOrder: number;
@@ -9,6 +10,7 @@ export interface IEventCategory {
 
 export interface IEvent {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   title: string;
   categoryId: Types.ObjectId | IEventCategory;
   date: Date;

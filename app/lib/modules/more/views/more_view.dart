@@ -5,6 +5,8 @@ import 'package:handy/modules/bottom_nab_bar/controllers/bottom_nab_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import '../../../config/routes/app_pages.dart';
+import '../../../core/services/church_service.dart';
+import '../../church_picker/views/church_picker_view.dart';
 import 'package:handy/core/widgets/custom_gradient_header.dart';
 import '../controllers/more_controller.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -251,14 +253,57 @@ class MoreView extends GetView<MoreController> {
             ),
           ),
           SizedBox(height: 20.h),
-          Text(
-            'PIWC Stoneyburn',
-            style: TextStyle(
-              color: AppTheme.white,
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Obx(() {
+            final churchService = Get.find<ChurchService>();
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    churchService.activeChurchName,
+                    style: TextStyle(
+                      color: AppTheme.white,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                InkWell(
+                  onTap: () {
+                    final ctx = Get.context;
+                    if (ctx != null) {
+                      ChurchPickerView.showModal(ctx);
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(16.r),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: AppTheme.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(16.r),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.swap_horiz, color: AppTheme.warningColor, size: 14.w),
+                        SizedBox(width: 4.w),
+                        Text(
+                          'Switch',
+                          style: TextStyle(
+                            color: AppTheme.warningColor,
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }),
           SizedBox(height: 24.h),
           _buildConnectRow(Icons.location_on, 'Address', address),
           SizedBox(height: 20.h),

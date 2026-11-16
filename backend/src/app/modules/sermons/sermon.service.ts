@@ -29,14 +29,18 @@ const createSermon = async (payload: ISermon) => {
 };
 
 const getAllSermons = async (
-  filters: { search?: string; category_id?: string },
+  filters: { search?: string; category_id?: string; churchId?: any },
   paginationOptions: IPaginationOptions
 ) => {
-  const { search, category_id } = filters;
+  const { search, category_id, churchId } = filters;
   const { page, limit, skip, sortBy, sortOrder } =
     paginationHelper.calculatePagination(paginationOptions);
 
   const andConditions = [];
+
+  if (churchId) {
+    andConditions.push({ church: churchId });
+  }
 
   if (search) {
     andConditions.push({

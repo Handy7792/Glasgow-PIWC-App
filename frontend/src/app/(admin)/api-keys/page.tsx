@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,12 @@ interface ApiKeyItem {
   _id: string;
   name: string;
   prefix: string;
+  church?: {
+    _id: string;
+    name: string;
+    slug: string;
+    logo_url?: string;
+  };
   scopes: string[];
   isActive: boolean;
   usageCount: number;
@@ -87,6 +94,8 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function ApiKeysPage() {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const [activeTab, setActiveTab] = useState("keys");
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
   const [catalog, setCatalog] = useState<ApiEndpointItem[]>([]);
@@ -376,9 +385,15 @@ export default function ApiKeysPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Create API Key
-          </Button>
+          {isSuperAdmin ? (
+            <Badge variant="outline" className="border-blue-300 text-blue-700 bg-blue-50 py-1 px-3 text-xs">
+              Super Admin View: Oversight of all churches (Revocation authority)
+            </Badge>
+          ) : (
+            <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+              <Plus className="w-4 h-4" /> Create API Key
+            </Button>
+          )}
         </div>
       </div>
 
@@ -468,6 +483,7 @@ export default function ApiKeysPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        {isSuperAdmin && <TableHead>Church</TableHead>}
                         <TableHead>Key Name</TableHead>
                         <TableHead>Key Prefix</TableHead>
                         <TableHead>Allowed Scopes</TableHead>
@@ -480,6 +496,15 @@ export default function ApiKeysPage() {
                     <TableBody>
                       {keys.map(key => (
                         <TableRow key={key._id}>
+                          {isSuperAdmin && (
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                <Badge variant="outline" className="font-semibold text-xs text-blue-700 bg-blue-50/60 border-blue-200">
+                                  {key.church?.name || "PIWC Stoneyburn"}
+                                </Badge>
+                              </div>
+                            </TableCell>
+                          )}
                           <TableCell className="font-semibold">{key.name}</TableCell>
                           <TableCell>
                             <code className="text-xs bg-muted px-2 py-1 rounded font-mono text-muted-foreground">
@@ -519,28 +544,39 @@ export default function ApiKeysPage() {
                               : "Never"}
                           </TableCell>
                           <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="w-4 h-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => openEdit(key)}>
-                                  <Edit className="w-4 h-4 mr-2" /> Edit Details
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleRegenerate(key._id)}>
-                                  <RefreshCw className="w-4 h-4 mr-2" /> Regenerate Secret
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => setDeletingKey(key)}
-                                  className="text-destructive focus:text-destructive"
-                                >
-                                  <Trash2 className="w-4 h-4 mr-2" /> Revoke Key
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            {isSuperAdmin ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setDeletingKey(key)}
+                                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 text-xs h-8"
+                              >
+                                <Trash2 className="w-3.5 h-3.5 mr-1" /> Revoke Key
+                              </Button>
+                            ) : (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon">
+                                    <MoreHorizontal className="w-4 h-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem onClick={() => openEdit(key)}>
+                                    <Edit className="w-4 h-4 mr-2" /> Edit Details
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleRegenerate(key._id)}>
+                                    <RefreshCw className="w-4 h-4 mr-2" /> Regenerate Secret
+                                  </DropdownMenuItem>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem
+                                    onClick={() => setDeletingKey(key)}
+                                    className="text-destructive focus:text-destructive"
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" /> Revoke Key
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

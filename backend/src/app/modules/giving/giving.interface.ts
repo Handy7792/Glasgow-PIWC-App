@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 
 export interface IGivingFund {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   name: string;
   description: string;
   icon: string;
@@ -12,6 +13,7 @@ export interface IGivingFund {
 
 export interface IGivingTransaction {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   userId?: string;
   fundId: string | Types.ObjectId | IGivingFund;
   amount: number;
@@ -24,6 +26,7 @@ export interface IGivingTransaction {
 
 export interface IBankDetails {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   accountName: string;
   sortCode: string;
   accountNumber: string;

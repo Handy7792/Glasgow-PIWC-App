@@ -3,6 +3,7 @@ import { IWatchLiveSettingsDoc, IWatchLivePlatformDoc } from './watchLive.interf
 
 const WatchLiveSettingsSchema = new Schema<IWatchLiveSettingsDoc>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     youtubeApiKey: { type: String, default: '' },
     youtubeChannelId: { type: String, default: '' },
     serviceSchedule: { type: String, default: 'Every Sunday' },
@@ -25,6 +26,7 @@ WatchLiveSettingsSchema.statics.getSettings = async function () {
 
 const WatchLivePlatformSchema = new Schema<IWatchLivePlatformDoc>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     label: { type: String, required: true },
     description: { type: String, required: true },
     icon: { type: String, required: true },

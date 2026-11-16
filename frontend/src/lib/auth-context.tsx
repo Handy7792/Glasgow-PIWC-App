@@ -11,6 +11,7 @@ interface User {
   email: string;
   role: string;
   avatar: string;
+  church?: any;
 }
 
 interface AuthContextType {
@@ -36,7 +37,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const initAuth = async () => {
       const token = Cookies.get("token");
-      const isPublicRoute = pathname?.includes("/login") || pathname?.includes("/forgot-password") || pathname?.includes("/reset-password") || pathname?.includes("/share/legal") || pathname?.includes("/delete-account");
+      const isPublicRoute =
+        pathname === "/" ||
+        pathname?.startsWith("/register-church") ||
+        pathname?.startsWith("/login") ||
+        pathname?.startsWith("/forgot-password") ||
+        pathname?.startsWith("/reset-password") ||
+        pathname?.startsWith("/share") ||
+        pathname?.startsWith("/delete-account");
 
       if (token) {
         try {
@@ -74,7 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       ...userData,
       avatar: userData.image || userData.avatar || "https://i.ibb.co/z5YHLV9/profile.png",
     });
-    router.push("/"); // Redirect to the dashboard root after login
+    router.push("/dashboard"); // Redirect to the dashboard after login
   };
 
   const logout = () => {

@@ -3,6 +3,11 @@ import { ChurchInfoModel, IChurchInfo } from './churchInfo.interface';
 
 const ChurchInfoSchema = new Schema<IChurchInfo, ChurchInfoModel>(
   {
+    church: {
+      type: Schema.Types.ObjectId,
+      ref: 'Church',
+      index: true,
+    },
     content: {
       type: String,
       required: true,

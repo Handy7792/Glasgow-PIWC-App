@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 
 export interface IDevotional {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   title: string;
   assignedDateString?: string;
   scriptureRef: string;

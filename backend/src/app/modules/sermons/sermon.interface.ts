@@ -2,6 +2,7 @@ import { Model, Types } from 'mongoose';
 import { ISermonCategory } from '../sermonCategory/sermonCategory.interface';
 
 export type ISermon = {
+  church?: Types.ObjectId;
   title: string;
   speaker: string;
   category?: Types.ObjectId | ISermonCategory;

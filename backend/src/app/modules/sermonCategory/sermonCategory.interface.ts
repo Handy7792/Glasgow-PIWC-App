@@ -1,6 +1,7 @@
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 
 export type ISermonCategory = {
+  church?: Types.ObjectId;
   name: string;
 };
 

@@ -3,6 +3,11 @@ import { ISermon, SermonModel } from './sermon.interface';
 
 const sermonSchema = new Schema<ISermon, SermonModel>(
   {
+    church: {
+      type: Schema.Types.ObjectId,
+      ref: 'Church',
+      index: true,
+    },
     title: {
       type: String,
       required: true,

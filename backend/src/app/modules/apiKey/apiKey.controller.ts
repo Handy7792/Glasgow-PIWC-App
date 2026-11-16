@@ -5,8 +5,7 @@ import sendResponse from '../../../shared/sendResponse';
 import { ApiKeyService } from './apiKey.service';
 
 const createApiKey = catchAsync(async (req: Request, res: Response) => {
-  const userId = req.user?.id || req.user?._id;
-  const result = await ApiKeyService.createApiKey(userId, req.body);
+  const result = await ApiKeyService.createApiKey(req.user, req.body);
 
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
@@ -17,7 +16,8 @@ const createApiKey = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllApiKeys = catchAsync(async (req: Request, res: Response) => {
-  const result = await ApiKeyService.getAllApiKeys();
+  const churchId = (req.query.churchId as string) || (req.churchId as any)?.toString();
+  const result = await ApiKeyService.getAllApiKeys(req.user, churchId);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -29,7 +29,7 @@ const getAllApiKeys = catchAsync(async (req: Request, res: Response) => {
 
 const getApiKeyById = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const result = await ApiKeyService.getApiKeyById(id);
+  const result = await ApiKeyService.getApiKeyById(id, req.user);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -41,7 +41,7 @@ const getApiKeyById = catchAsync(async (req: Request, res: Response) => {
 
 const updateApiKey = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const result = await ApiKeyService.updateApiKey(id, req.body);
+  const result = await ApiKeyService.updateApiKey(id, req.body, req.user);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -53,24 +53,24 @@ const updateApiKey = catchAsync(async (req: Request, res: Response) => {
 
 const deleteApiKey = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const result = await ApiKeyService.deleteApiKey(id);
+  const result = await ApiKeyService.deleteApiKey(id, req.user);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
-    message: 'API key revoked and deleted successfully',
+    message: 'API key deleted successfully',
     data: result,
   });
 });
 
 const regenerateApiKey = catchAsync(async (req: Request, res: Response) => {
   const { id } = req.params;
-  const result = await ApiKeyService.regenerateApiKey(id);
+  const result = await ApiKeyService.regenerateApiKey(id, req.user);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
-    message: 'API key regenerated successfully. Please copy it now as it will not be shown again.',
+    message: 'API key regenerated successfully. Please copy your new key now.',
     data: result,
   });
 });
@@ -94,7 +94,7 @@ const toggleCatalogAccess = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
-    message: `API endpoint access ${isPublicApi ? 'enabled' : 'disabled'} successfully`,
+    message: 'API endpoint accessibility updated successfully',
     data: result,
   });
 });

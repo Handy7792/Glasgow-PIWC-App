@@ -3,6 +3,11 @@ import { CommunityGroupModel, ICommunityGroup } from './community.interface';
 
 const CommunityGroupSchema = new Schema<ICommunityGroup, CommunityGroupModel>(
   {
+    church: {
+      type: Schema.Types.ObjectId,
+      ref: 'Church',
+      index: true,
+    },
     title: {
       type: String,
       required: true,

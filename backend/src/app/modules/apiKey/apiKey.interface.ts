@@ -2,6 +2,7 @@ import { Model, Types } from 'mongoose';
 
 export interface IApiKey {
   _id?: Types.ObjectId;
+  church?: Types.ObjectId;
   name: string;
   key: string; // SHA-256 hashed
   prefix: string; // e.g. "pk_live_a1b2..."

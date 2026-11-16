@@ -125,6 +125,7 @@ const loginUserFromDB = async (payload: ILoginData & { deviceId?: string }) => {
     id: isExistUser._id,
     role: isExistUser.role,
     email: isExistUser.email,
+    church: isExistUser.church || null,
   };
   const accessToken = jwtHelper.createToken(
     jwtPayload,

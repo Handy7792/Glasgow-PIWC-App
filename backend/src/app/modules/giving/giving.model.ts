@@ -3,6 +3,7 @@ import { IGivingFund, IGivingTransaction, IBankDetails } from './giving.interfac
 
 const GivingFundSchema = new Schema<IGivingFund>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     name: { type: String, required: true },
     description: { type: String, required: true },
     icon: { type: String, required: true, default: 'dollar-sign' },
@@ -18,6 +19,7 @@ const GivingFundSchema = new Schema<IGivingFund>(
 
 const GivingTransactionSchema = new Schema<IGivingTransaction>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     userId: { type: String, required: false },
     fundId: { type: Schema.Types.ObjectId, ref: 'GivingFund', required: true },
     amount: { type: Number, required: true },
@@ -36,6 +38,7 @@ GivingTransactionSchema.index({ status: 1 });
 
 const BankDetailsSchema = new Schema<IBankDetails>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     accountName: { type: String, required: true },
     sortCode: { type: String, required: true },
     accountNumber: { type: String, required: true },

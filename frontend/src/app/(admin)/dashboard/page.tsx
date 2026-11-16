@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { apiFetch } from "@/lib/api"
+import { useAuth } from "@/lib/auth-context"
 import { toast } from "sonner"
 import {
   UsersIcon,
@@ -33,6 +34,7 @@ import {
   GiftIcon,
   TrendingUpIcon,
   ArrowRightIcon,
+  Church as ChurchIcon,
 } from "lucide-react"
 
 interface DashboardData {
@@ -48,6 +50,7 @@ interface DashboardData {
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth()
   const [data, setData] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -219,7 +222,9 @@ export default function DashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-          <p className="text-muted-foreground">Overview of your PIWC Stoneyburn church app activity.</p>
+          <p className="text-muted-foreground">
+            {user?.role === "SUPER_ADMIN" ? "Platform Administration Overview" : "Overview of your church activity."}
+          </p>
         </div>
       </div>
 

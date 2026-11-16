@@ -1,6 +1,7 @@
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 
 export interface IWatchLiveSettings {
+  church?: Types.ObjectId;
   youtubeApiKey: string;
   youtubeChannelId: string;
   serviceSchedule: string;
@@ -11,6 +12,7 @@ export interface IWatchLiveSettings {
 export interface IWatchLiveSettingsDoc extends IWatchLiveSettings, Document {}
 
 export interface IWatchLivePlatform {
+  church?: Types.ObjectId;
   label: string;
   description: string;
   icon: string;

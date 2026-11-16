@@ -34,7 +34,8 @@ import {
   Phone,
   FileText,
   MessageSquare,
-  Key
+  Key,
+  Building2
 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 
@@ -48,8 +49,14 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "/",
+      url: "/dashboard",
       icon: <LayoutDashboard />,
+    },
+    {
+      title: "Churches",
+      url: "/churches",
+      icon: <Building2 />,
+      roles: ["SUPER_ADMIN"],
     },
     {
       title: "Admin Management",

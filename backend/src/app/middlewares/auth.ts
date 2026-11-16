@@ -39,11 +39,17 @@ const auth =
           req.user = verifyUser;
 
           //guard user
-          if (roles.length && !roles.includes(verifyUser.role)) {
-            throw new ApiError(
-              StatusCodes.FORBIDDEN,
-              "You don't have permission to access this api"
-            );
+          if (roles.length) {
+            const hasRole =
+              roles.includes(verifyUser.role) ||
+              (roles.includes('ADMIN') && verifyUser.role === 'CHURCH_ADMIN') ||
+              (roles.includes('CHURCH_ADMIN') && verifyUser.role === 'ADMIN');
+            if (!hasRole) {
+              throw new ApiError(
+                StatusCodes.FORBIDDEN,
+                "You don't have permission to access this api"
+              );
+            }
           }
 
           return next();

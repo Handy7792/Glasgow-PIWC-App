@@ -6,6 +6,9 @@ import sendResponse from '../../../shared/sendResponse';
 import { SermonService } from './sermon.service';
 
 const createSermon = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await SermonService.createSermon(req.body);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -16,7 +19,10 @@ const createSermon = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllSermons = catchAsync(async (req: Request, res: Response) => {
-  const filters = pick(req.query, ['search', 'category_id']);
+  const filters: any = pick(req.query, ['search', 'category_id']);
+  if (req.churchId) {
+    filters.churchId = req.churchId;
+  }
   const paginationOptions = pick(req.query, ['page', 'limit', 'sortBy', 'sortOrder']);
   
   const result = await SermonService.getAllSermons(filters, paginationOptions);

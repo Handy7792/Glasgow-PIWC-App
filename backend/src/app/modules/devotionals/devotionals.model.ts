@@ -3,6 +3,7 @@ import { IDevotional, IDevotionalRead } from './devotionals.interface';
 
 const DevotionalSchema = new Schema<IDevotional>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     title: { type: String, required: true },
     assignedDateString: { type: String, default: null },
     scriptureRef: { type: String, required: true },

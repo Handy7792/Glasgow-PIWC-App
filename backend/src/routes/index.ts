@@ -18,6 +18,7 @@ import { NotificationRoutes } from '../app/modules/notification/notification.rou
 import { LegalRoutes } from '../app/modules/legal/legal.route';
 import { FeedbackRoutes } from '../app/modules/feedback/feedback.route';
 import { ApiKeyRoutes } from '../app/modules/apiKey/apiKey.route';
+import { ChurchRoutes } from '../app/modules/church/church.route';
 
 const router = express.Router();
 
@@ -93,6 +94,10 @@ const apiRoutes = [
   {
     path: '/api-keys',
     route: ApiKeyRoutes,
+  },
+  {
+    path: '/churches',
+    route: ChurchRoutes,
   },
 ];
 

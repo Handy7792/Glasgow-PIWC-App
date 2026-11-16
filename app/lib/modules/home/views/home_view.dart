@@ -11,6 +11,8 @@ import '../../bottom_nab_bar/controllers/bottom_nab_bar.dart';
 import 'package:handy/core/widgets/cards/event_card.dart';
 import 'package:handy/data/models/events_model.dart';
 import '../../../core/services/auth_service.dart';
+import '../../../core/services/church_service.dart';
+import '../../church_picker/views/church_picker_view.dart';
 import '../../../core/widgets/shimmers/shimmer_helper.dart';
 import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
 import '../../../core/widgets/shimmers/event_card_shimmer.dart';
@@ -52,59 +54,105 @@ class HomeView extends GetView<HomeController> {
                   children: [
                     Row(
                       children: [
-                        // Logo
-                        Container(
-                          width: 50.w,
-                          height: 50.w,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.backgroundColor
-                                : AppTheme.white,
-                          ),
-                          child: ClipOval(
-                            child: Image.asset(
-                              ImagePaths.appLogo,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Icon(
-                                    Icons.church,
-                                    size: 24.w,
-                                    color: AppTheme.white,
-                                  ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        // Titles
+                        // Dynamic Church Logo & Quick Switcher
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'PIWC Stoneyburn',
-                                style: TextStyle(
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? AppTheme.white
-                                      : AppTheme.black,
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                          child: Obx(() {
+                            final churchService = Get.find<ChurchService>();
+                            final church = churchService.activeChurch;
+                            final churchName = church?.name ?? 'PIWC Stoneyburn';
+                            final logoUrl = church?.logoUrl;
+                            final subtitle = (church?.city != null && church!.city!.isNotEmpty)
+                                ? '${church.city}, ${church.country ?? "UK"}'
+                                : 'The Church of Pentecost - UK';
+
+                            return InkWell(
+                              onTap: () => ChurchPickerView.showModal(context),
+                              borderRadius: BorderRadius.circular(12.r),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 48.w,
+                                    height: 48.w,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Theme.of(context).brightness == Brightness.dark
+                                          ? AppTheme.backgroundColor
+                                          : AppTheme.white,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.08),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipOval(
+                                      child: (logoUrl != null && logoUrl.isNotEmpty)
+                                          ? CachedNetworkImage(
+                                              imageUrl: logoUrl,
+                                              fit: BoxFit.cover,
+                                              placeholder: (context, url) =>
+                                                  const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                                              errorWidget: (context, url, error) => Image.asset(
+                                                ImagePaths.appLogo,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            )
+                                          : Image.asset(
+                                              ImagePaths.appLogo,
+                                              fit: BoxFit.cover,
+                                            ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                churchName,
+                                                style: TextStyle(
+                                                  color: Theme.of(context).brightness == Brightness.dark
+                                                      ? AppTheme.white
+                                                      : AppTheme.black,
+                                                  fontSize: 16.sp,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            SizedBox(width: 2.w),
+                                            Icon(
+                                              Icons.keyboard_arrow_down_rounded,
+                                              size: 18.w,
+                                              color: AppTheme.warningColor,
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          subtitle,
+                                          style: TextStyle(
+                                            color: AppTheme.warningColor,
+                                            fontSize: 11.sp,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                'The Church of Pentecost - UK',
-                                style: TextStyle(
-                                  color: AppTheme.warningColor, // Amber
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
+                            );
+                          }),
                         ),
+                        SizedBox(width: 8.w),
                         // Action Icons
                         GestureDetector(
                           onTap: () => Get.toNamed(AppRoutes.NOTIFICATION),

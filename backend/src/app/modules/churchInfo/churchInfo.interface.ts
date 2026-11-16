@@ -1,6 +1,7 @@
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 
 export interface IChurchInfo {
+  church?: Types.ObjectId;
   content: string;
   contact_address?: string;
   contact_email?: string;

@@ -57,6 +57,8 @@ import '../../modules/search/bindings/search_binding.dart';
 import '../../modules/search/views/search_view.dart';
 import '../../modules/settings/bindings/settings_binding.dart';
 import '../../modules/settings/views/settings_view.dart';
+import '../../modules/church_picker/bindings/church_picker_binding.dart';
+import '../../modules/church_picker/views/church_picker_view.dart';
 
 /// ===================== APP ROUTES =====================
 /// All named route constants. Use these instead of hardcoding route strings.
@@ -125,6 +127,8 @@ abstract class AppRoutes {
   static const String EVENTS_HISTORY = '/events-history';
   // ignore: constant_identifier_names
   static const String EVENTS_HISTORY_DETAILS = '/events-history-details';
+  // ignore: constant_identifier_names
+  static const String CHURCH_PICKER = '/church-picker';
 }
 
 /// ===================== APP PAGES =====================
@@ -135,6 +139,11 @@ final List<GetPage> pages = [
     name: AppRoutes.SPLASH,
     page: () => const SplashView(),
     binding: SplashBinding(),
+  ),
+  GetPage(
+    name: AppRoutes.CHURCH_PICKER,
+    page: () => const ChurchPickerView(),
+    binding: ChurchPickerBinding(),
   ),
   GetPage(
     name: AppRoutes.LOGIN,

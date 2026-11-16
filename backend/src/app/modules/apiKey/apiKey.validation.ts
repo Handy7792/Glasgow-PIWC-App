@@ -5,6 +5,7 @@ const createApiKeyZodSchema = z.object({
     name: z.string({
       required_error: 'Key name is required',
     }).min(2, 'Name must be at least 2 characters'),
+    churchId: z.string().optional(),
     scopes: z.array(z.string()).min(1, 'At least one scope is required').optional(),
     expiresAt: z.string().datetime().optional().nullable(),
   }),

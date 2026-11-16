@@ -18,6 +18,11 @@ const apiKeySchema = new Schema<IApiKey, ApiKeyModel>(
       type: String,
       required: true,
     },
+    church: {
+      type: Schema.Types.ObjectId,
+      ref: 'Church',
+      index: true,
+    },
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',

@@ -6,6 +6,7 @@ import app from './app';
 import config from './config';
 import { seedSuperAdmin } from './DB/seedAdmin';
 import { seedApiCatalog } from './DB/seedApiCatalog';
+import { seedDefaultChurchAndMigrate } from './DB/seedDefaultChurchAndMigrate';
 import { socketHelper } from './helpers/socketHelper';
 import { startSundayServiceCron } from './app/cron/sundayServiceCron';
 import { startEventReminderCron } from './app/cron/eventReminderCron';
@@ -31,6 +32,9 @@ async function main() {
 
     //Seed Super Admin after database connection is successful
     await seedSuperAdmin();
+
+    //Seed Default Church (PIWC Stoneyburn) & Backfill Legacy Data
+    await seedDefaultChurchAndMigrate();
 
     //Seed API Catalog for automation & integrations
     await seedApiCatalog();

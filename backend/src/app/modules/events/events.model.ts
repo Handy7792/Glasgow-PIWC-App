@@ -3,6 +3,7 @@ import { IEvent, IEventCategory, IEventRSVP } from './events.interface';
 
 const EventCategorySchema = new Schema<IEventCategory>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     label: { type: String, required: true },
     color: { type: String, required: true },
     sortOrder: { type: Number, default: 0 },
@@ -14,6 +15,7 @@ export const EventCategory = model<IEventCategory>('EventCategory', EventCategor
 
 const EventSchema = new Schema<IEvent>(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     title: { type: String, required: true },
     categoryId: { type: Schema.Types.ObjectId, ref: 'EventCategory', required: true },
     date: { type: Date, required: true },

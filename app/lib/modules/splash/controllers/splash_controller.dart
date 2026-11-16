@@ -4,6 +4,7 @@ import '../../../config/routes/app_pages.dart';
 import 'package:handy/core/services/notification_service.dart';
 import 'package:handy/core/services/deep_link_service.dart';
 import 'package:handy/core/services/auth_service.dart';
+import 'package:handy/core/services/church_service.dart';
 import 'package:handy/core/controllers/internet_controller.dart';
 
 class SplashController extends GetxController {
@@ -35,7 +36,12 @@ class SplashController extends GetxController {
     }
 
     _isNavigated = true;
-    Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
+    final churchService = Get.find<ChurchService>();
+    if (churchService.activeChurch == null) {
+      Get.offAllNamed(AppRoutes.CHURCH_PICKER);
+    } else {
+      Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
+    }
 
     // If we started offline, re-push No Internet screen because offAllNamed removed it
     if (Get.isRegistered<InternetController>()) {

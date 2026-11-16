@@ -3,6 +3,7 @@ import '../../data/repositories/user_repository.dart';
 import '../controllers/internet_controller.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/church_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/storage_service.dart';
 
@@ -16,6 +17,7 @@ class InitialBinding extends Bindings {
     Get.put(StorageService(), permanent: true);
     Get.put(InternetController(), permanent: true);
     Get.put(ApiClient(), permanent: true);
+    Get.put(ChurchService().init(), permanent: true);
     Get.put(AuthService(), permanent: true);
 
     // ─── Repositories ───

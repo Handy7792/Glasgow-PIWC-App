@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import { StatusCodes } from 'http-status-codes';
 import globalErrorHandler from './app/middlewares/globalErrorHandler';
+import { churchContext } from './app/middlewares/churchContext';
 import router from './routes';
 import config from './config';
 
@@ -35,6 +36,9 @@ app.use('/image', express.static(path.join(process.cwd(), 'uploads')));
 app.use('/media', express.static(path.join(process.cwd(), 'uploads')));
 app.use('/file', express.static(path.join(process.cwd(), 'uploads')));
 app.use('/doc', express.static(path.join(process.cwd(), 'uploads')));
+
+//tenant context resolution (header x-church-id, query, or user church)
+app.use(churchContext);
 
 //router
 app.use('/api/v1', router);

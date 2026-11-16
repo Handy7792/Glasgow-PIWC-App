@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../../data/models/church_model.dart';
+import '../../../core/services/church_service.dart';
+import '../../../config/routes/app_pages.dart';
+import '../../home/controllers/home_controller.dart';
+
+class ChurchPickerController extends GetxController {
+  final ChurchService _churchService = Get.find<ChurchService>();
+
+  final RxList<ChurchModel> churches = <ChurchModel>[].obs;
+  final RxBool isLoading = true.obs;
+  final RxString searchQuery = ''.obs;
+  final TextEditingController searchController = TextEditingController();
+
+  List<ChurchModel> get filteredChurches {
+    if (searchQuery.value.trim().isEmpty) {
+      return churches;
+    }
+    final q = searchQuery.value.toLowerCase().trim();
+    return churches.where((c) {
+      return c.name.toLowerCase().contains(q) ||
+          (c.city != null && c.city!.toLowerCase().contains(q)) ||
+          (c.address != null && c.address!.toLowerCase().contains(q));
+    }).toList();
+  }
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadChurches();
+  }
+
+  @override
+  void onClose() {
+    searchController.dispose();
+    super.onClose();
+  }
+
+  Future<void> loadChurches() async {
+    try {
+      isLoading.value = true;
+      final list = await _churchService.fetchChurches();
+      churches.assignAll(list);
+    } catch (_) {
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> selectChurch(ChurchModel church, {bool isModal = false}) async {
+    await _churchService.setActiveChurch(church);
+
+    // If home controller exists, reload content for newly active church
+    if (Get.isRegistered<HomeController>()) {
+      try {
+        Get.find<HomeController>().refreshHome();
+      } catch (_) {}
+    }
+
+    if (isModal) {
+      Get.back();
+    } else {
+      Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
+    }
+  }
+}
