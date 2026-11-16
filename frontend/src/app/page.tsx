@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Iphone } from "@/components/ui/iphone"
 import {
   Smartphone,
   Download,
@@ -178,24 +179,13 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Hero App Mockup / Visual */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-[320px] rounded-[3rem] bg-slate-900 p-3 shadow-2xl ring-1 ring-slate-900/20 shadow-blue-900/20">
-                {/* Phone Notch / Speaker */}
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 h-5 w-28 bg-slate-900 rounded-b-xl z-20 flex items-center justify-center">
-                  <div className="w-10 h-1 bg-slate-700 rounded-full"></div>
-                </div>
-                
-                {/* Screen Container */}
-                <div className="overflow-hidden rounded-[2.5rem] bg-white relative aspect-[9/19] shadow-inner border border-slate-800">
-                  <img
-                    src="/app_screen.jpg"
-                    alt="Church Mobile App Interface"
-                    className="w-full h-full object-cover object-top select-none pointer-events-none"
-                  />
-                  {/* Subtle glass reflection effect */}
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/10 pointer-events-none" />
-                </div>
+            {/* Hero App Mockup / Visual with Magic UI iPhone */}
+            <div className="lg:col-span-5 flex justify-center items-center">
+              <div className="relative w-full max-w-[320px] drop-shadow-2xl">
+                <Iphone
+                  src="/app_screen.jpg"
+                  className="w-full select-none"
+                />
               </div>
             </div>
           </div>
