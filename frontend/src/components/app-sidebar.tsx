@@ -180,8 +180,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [churchList, setChurchList] = React.useState<ActiveChurch[]>([])
 
   const activeUser = user || fallbackUser
-  const isSuperAdmin = portal === "super" || (activeUser.role === "SUPER_ADMIN" && portal !== "church")
-  const isManagingChurch = isSuperAdmin && !!activeChurch
+  const isSuperPath = pathname.startsWith("/admin")
+  const isSuperAdmin = isSuperPath || portal === "super" || (activeUser.role === "SUPER_ADMIN" && portal !== "church")
+  const isManagingChurch = !isSuperPath && isSuperAdmin && !!activeChurch
 
   // Fetch church list for quick switcher when super admin
   React.useEffect(() => {
@@ -196,20 +197,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
   }, [isSuperAdmin])
 
-  const churchName = isManagingChurch
-    ? activeChurch.name
-    : isSuperAdmin
-      ? "Platform Administration"
-      : (activeUser as any)?.church?.name || "Church Portal"
+  const churchName = isSuperPath
+    ? "Platform Administration"
+    : isManagingChurch
+      ? activeChurch.name
+      : isSuperAdmin
+        ? "Platform Administration"
+        : (activeUser as any)?.church?.name || "Church Portal"
 
-  const churchLogo = isManagingChurch
-    ? activeChurch.logo_url || "/logo.png"
-    : isSuperAdmin
-      ? "/logo.png"
-      : (activeUser as any)?.church?.logo_url || "/logo.png"
+  const churchLogo = isSuperPath
+    ? "/logo.png"
+    : isManagingChurch
+      ? activeChurch.logo_url || "/logo.png"
+      : isSuperAdmin
+        ? "/logo.png"
+        : (activeUser as any)?.church?.logo_url || "/logo.png"
 
-  // If super admin is managing a church, or user is church admin, show the 13 church pages
-  const navItems = (isSuperAdmin && !isManagingChurch) ? superAdminNav : churchAdminNav
+  // If super admin is on an admin path, always show superAdminNav. Otherwise if church portal, show churchAdminNav.
+  const navItems = isSuperPath ? superAdminNav : (isSuperAdmin && !isManagingChurch) ? superAdminNav : churchAdminNav
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -220,14 +225,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               asChild
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href={isManagingChurch ? "/church/dashboard" : isSuperAdmin ? "/admin" : "/church/dashboard"} className="flex items-center gap-2.5">
-                <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${isSuperAdmin && !isManagingChurch
+              <Link href={isSuperPath ? "/admin" : (isManagingChurch ? "/church/dashboard" : isSuperAdmin ? "/admin" : "/church/dashboard")} className="flex items-center gap-2.5">
+                <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${isSuperPath || (isSuperAdmin && !isManagingChurch)
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-600'
                   : isManagingChurch
                     ? 'bg-amber-500/20 border-amber-500/40 text-amber-700'
                     : 'bg-blue-50 border-slate-200'
                   }`}>
-                  {isSuperAdmin && !isManagingChurch ? (
+                  {isSuperPath || (isSuperAdmin && !isManagingChurch) ? (
                     <Shield className="size-5" />
                   ) : (
                     <img src={churchLogo} alt={churchName} className="size-full object-contain" />
@@ -235,9 +240,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 <div className="flex flex-col min-w-0 text-left">
                   <span className="text-sm font-semibold truncate leading-tight text-slate-900">{churchName}</span>
-                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${isManagingChurch ? 'text-amber-600' : isSuperAdmin ? 'text-amber-600' : 'text-blue-600'
+                  <span className={`text-[10px] font-semibold uppercase tracking-wider ${isSuperPath ? 'text-amber-600' : isManagingChurch ? 'text-amber-600' : isSuperAdmin ? 'text-amber-600' : 'text-blue-600'
                     }`}>
-                    {isManagingChurch ? "Managing Church" : isSuperAdmin ? "Super Admin Panel" : "Church Admin Panel"}
+                    {isSuperPath ? "Super Admin Panel" : isManagingChurch ? "Managing Church" : isSuperAdmin ? "Super Admin Panel" : "Church Admin Panel"}
                   </span>
                 </div>
               </Link>

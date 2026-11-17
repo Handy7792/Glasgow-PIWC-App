@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { useEffect, useState, useRef } from "react"
@@ -38,9 +39,11 @@ const COMMON_TIMEZONES = [
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname()
+  const isSuperPath = pathname?.startsWith("/admin")
   const { user, activeChurch, exitChurchMode, portal } = useAuth()
-  const isSuperAdmin = portal === "super" || (user?.role === "SUPER_ADMIN" && portal !== "church")
-  const isManagingChurch = isSuperAdmin && !!activeChurch
+  const isSuperAdmin = isSuperPath || portal === "super" || (user?.role === "SUPER_ADMIN" && portal !== "church")
+  const isManagingChurch = !isSuperPath && isSuperAdmin && !!activeChurch
 
   const [time, setTime] = useState<Date | null>(null)
   const [timezone, setTimezone] = useState<string>("UTC")

@@ -73,19 +73,15 @@ interface ChurchItem {
 }
 
 const churchActions = [
-  { label: "Dashboard", path: "/church/dashboard", icon: LayoutDashboard },
-  { label: "Sermons", path: "/church/sermons", icon: Mic },
-  { label: "Gives", path: "/church/giving", icon: Gift },
-  { label: "Prayer", path: "/church/prayer", icon: HandHeart },
-  { label: "Community", path: "/church/community", icon: Users },
-  { label: "Event", path: "/church/events", icon: CalendarDays },
-  { label: "Devotionals", path: "/church/devotionals", icon: BookOpen },
-  { label: "Bible", path: "/church/bible", icon: Book },
-  { label: "Watch Live", path: "/church/watch-live", icon: Tv },
-  { label: "History and core Values", path: "/church/history", icon: Landmark },
-  { label: "Contact & Mission", path: "/church/contact-mission", icon: Phone },
-  { label: "API & Keys", path: "/church/api-keys", icon: Key },
-  { label: "Sunday Service Time", path: "/church/sunday-service", icon: Clock },
+  { label: "Overview & Details", tab: "overview", icon: LayoutDashboard },
+  { label: "Sermons", tab: "sermons", icon: Mic },
+  { label: "Gives & Funds", tab: "giving", icon: Gift },
+  { label: "Prayer Wall", tab: "prayer", icon: HandHeart },
+  { label: "Community", tab: "community", icon: Users },
+  { label: "Events", tab: "events", icon: CalendarDays },
+  { label: "Devotionals", tab: "devotionals", icon: BookOpen },
+  { label: "API & Keys", tab: "api-keys", icon: Key },
+  { label: "Sunday Service Time", tab: "service-time", icon: Clock },
 ]
 
 export default function ChurchesAdminPage() {
@@ -120,7 +116,8 @@ export default function ChurchesAdminPage() {
     }
   }
 
-  const handleVisitChurch = (church: ChurchItem, path = "/church/dashboard") => {
+  const handleVisitChurch = (church: ChurchItem, tab = "") => {
+    const slugOrId = church.slug || church._id;
     setActiveChurch({
       _id: church._id,
       name: church.name,
@@ -130,10 +127,11 @@ export default function ChurchesAdminPage() {
       country: church.country,
       isDefault: church.isDefault,
       contact_email: church.contact_email,
-    })
-    toast.success(`Managing ${church.name}`)
-    router.push(path)
-  }
+    });
+    toast.success(`Managing ${church.name}`);
+    const url = tab ? `/admin/churches/${slugOrId}?tab=${tab}` : `/admin/churches/${slugOrId}`;
+    router.push(url);
+  };
 
   const filteredChurches = churches.filter(c =>
     c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -179,10 +177,10 @@ export default function ChurchesAdminPage() {
               size="sm"
               variant="default"
               className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5"
-              onClick={() => router.push("/church/dashboard")}
+              onClick={() => router.push(`/admin/churches/${activeChurch.slug || activeChurch._id}`)}
             >
               <LayoutDashboard className="size-3.5" />
-              <span>Go to Dashboard</span>
+              <span>Manage in Admin Console</span>
             </Button>
             <Button
               size="sm"
@@ -289,7 +287,7 @@ export default function ChurchesAdminPage() {
                             ? "bg-amber-500/10 hover:bg-amber-500/15"
                             : "hover:bg-slate-50 dark:hover:bg-slate-900/50"
                         }`}
-                        onClick={() => handleVisitChurch(church, "/church/dashboard")}
+                        onClick={() => handleVisitChurch(church)}
                       >
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -353,7 +351,7 @@ export default function ChurchesAdminPage() {
                               size="sm"
                               variant="default"
                               className="h-8 text-xs bg-primary hover:bg-primary/90 text-white flex items-center gap-1.5 shadow-xs"
-                              onClick={() => handleVisitChurch(church, "/church/dashboard")}
+                              onClick={() => handleVisitChurch(church)}
                             >
                               <span>Visit &amp; Manage</span>
                               <ArrowRight className="size-3.5" />
@@ -372,9 +370,9 @@ export default function ChurchesAdminPage() {
                                 <DropdownMenuSeparator />
                                 {churchActions.map(action => (
                                   <DropdownMenuItem
-                                    key={action.path}
+                                    key={action.tab}
                                     className="flex items-center gap-2 text-xs cursor-pointer py-1.5"
-                                    onClick={() => handleVisitChurch(church, action.path)}
+                                    onClick={() => handleVisitChurch(church, action.tab)}
                                   >
                                     <action.icon className="size-3.5 text-muted-foreground shrink-0" />
                                     <span>{action.label}</span>

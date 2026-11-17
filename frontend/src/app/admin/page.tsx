@@ -125,7 +125,7 @@ export default function PlatformAdminPage() {
       admin.email.toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleVisitChurch = (church: ChurchSummary, path = "/church/dashboard") => {
+  const handleVisitChurch = (church: ChurchSummary, tab = "") => {
     setActiveChurch({
       _id: church._id,
       name: church.name,
@@ -136,7 +136,9 @@ export default function PlatformAdminPage() {
       isDefault: church.isDefault,
     });
     toast.success(`Managing ${church.name}`);
-    router.push(path);
+    const slugOrId = church.slug || church._id;
+    const url = tab ? `/admin/churches/${slugOrId}?tab=${tab}` : `/admin/churches/${slugOrId}`;
+    router.push(url);
   };
 
   const handleAddSubmit = async (e: React.FormEvent) => {
@@ -325,7 +327,7 @@ export default function PlatformAdminPage() {
                       <TableRow
                         key={church._id}
                         className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors"
-                        onClick={() => handleVisitChurch(church, "/church/dashboard")}
+                        onClick={() => handleVisitChurch(church)}
                       >
                         <TableCell>
                           <div className="flex items-center gap-2.5">
@@ -369,7 +371,7 @@ export default function PlatformAdminPage() {
                             size="sm"
                             variant="default"
                             className="h-7 text-xs bg-primary hover:bg-primary/90 text-white flex items-center gap-1 shadow-xs"
-                            onClick={() => handleVisitChurch(church, "/church/dashboard")}
+                            onClick={() => handleVisitChurch(church)}
                           >
                             <span>Visit &amp; Manage</span>
                             <ArrowRight className="size-3" />

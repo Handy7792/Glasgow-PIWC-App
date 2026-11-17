@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import ApiError from '../../../errors/ApiError';
 import { USER_ROLES } from '../../../enums/user';
 import { User } from '../user/user.model';
+import { Church } from '../church/church.model';
 import { IApiAccessConfig, IApiKey } from './apiKey.interface';
 import { ApiAccessConfig, ApiKey } from './apiKey.model';
 
@@ -69,13 +70,26 @@ const getAllApiKeys = async (user: any, filterChurchId?: string): Promise<IApiKe
   const query: any = {};
 
   if (user.role === USER_ROLES.SUPER_ADMIN) {
-    // Super admin can see all keys, or optionally filter by church
-    if (filterChurchId && Types.ObjectId.isValid(filterChurchId)) {
-      query.church = new Types.ObjectId(filterChurchId);
+    // Super admin can see all keys, or optionally filter by church (ObjectId or slug)
+    if (filterChurchId) {
+      if (Types.ObjectId.isValid(filterChurchId)) {
+        query.church = new Types.ObjectId(filterChurchId);
+      } else {
+        const found = await Church.findOne({ slug: filterChurchId.toLowerCase() }).select('_id');
+        if (found) {
+          query.church = found._id;
+        }
+      }
     }
   } else {
     // Church admin sees only their church's keys
-    const churchId = user.church || filterChurchId;
+    let churchId = user.church || filterChurchId;
+    if (churchId && !Types.ObjectId.isValid(churchId)) {
+      const found = await Church.findOne({ slug: String(churchId).toLowerCase() }).select('_id');
+      if (found) {
+        churchId = found._id;
+      }
+    }
     if (!churchId) {
       return [];
     }
