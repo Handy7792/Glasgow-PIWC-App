@@ -76,7 +76,7 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
       })
       
       toast.success(initialData ? "Event updated successfully" : "Event created successfully")
-      router.push("/events")
+      router.push("/church/events")
       router.refresh()
     } catch (error) {
       toast.error("Failed to save event")
@@ -205,7 +205,7 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
           </div>
           
           <div className="pt-4 border-t flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={() => router.push("/events")} className="w-full">Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => router.push("/church/events")} className="w-full">Cancel</Button>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="size-4 animate-spin" /> : "Save Event"}
             </Button>

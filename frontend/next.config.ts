@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname, ".."),
   },
+  async rewrites() {
+    return [
+      {
+        source: "/charch/:path*",
+        destination: "/church/:path*",
+      },
+      {
+        source: "/charch",
+        destination: "/church",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

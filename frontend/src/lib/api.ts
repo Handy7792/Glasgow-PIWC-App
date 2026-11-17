@@ -25,6 +25,9 @@ export const getActivePortalContext = (): 'super' | 'church' => {
     if (isSuperPortalPath(pathname)) {
       return 'super';
     }
+    if (pathname.startsWith('/church') || pathname.startsWith('/charch')) {
+      return 'church';
+    }
     const sessionPortal = sessionStorage.getItem('portal_mode');
     if (sessionPortal === 'super' || sessionPortal === 'church') {
       return sessionPortal;

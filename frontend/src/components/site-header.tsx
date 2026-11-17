@@ -184,7 +184,7 @@ export function SiteHeader() {
             <span>Currently managing <strong>{activeChurch.name}</strong> as Platform Super Admin</span>
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/churches" className="underline hover:text-amber-800 font-medium">
+            <Link href="/admin/churches" className="underline hover:text-amber-800 font-medium">
               Switch Church
             </Link>
             <button

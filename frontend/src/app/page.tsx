@@ -107,14 +107,14 @@ export default function LandingPage() {
           <div className="flex items-center gap-3">
             {user ? (
               <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm">
-                <Link href="/dashboard" className="flex items-center gap-2">
+                <Link href={user.role === "SUPER_ADMIN" ? "/admin" : "/church/dashboard"} className="flex items-center gap-2">
                   Go to Dashboard <ArrowRight className="size-4" />
                 </Link>
               </Button>
             ) : (
               <>
                 <Button variant="ghost" asChild className="text-slate-700 hover:text-blue-600">
-                  <Link href="/login">Admin Login</Link>
+                  <Link href="/church/login">Church Login</Link>
                 </Button>
                 <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm">
                   <Link href="/register-church" className="flex items-center gap-1.5">
@@ -422,7 +422,7 @@ export default function LandingPage() {
           <div className="flex gap-6 text-xs items-center">
             <Link href="/share/legal" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link href="/share/legal" className="hover:text-white transition-colors">Terms of Service</Link>
-            <Link href="/login" className="hover:text-white transition-colors">Church Admin Login</Link>
+            <Link href="/church/login" className="hover:text-white transition-colors">Church Admin Login</Link>
             <Link href="/register-church" className="hover:text-white transition-colors">Register Church</Link>
             <Link href="/admin/login" className="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 font-medium">
               <ShieldCheck className="size-3.5" /> Super Admin

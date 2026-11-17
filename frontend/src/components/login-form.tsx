@@ -50,7 +50,7 @@ export function LoginForm({
         )
       }
 
-      login(token, refreshToken, user, "/dashboard", "church")
+      login(token, refreshToken, user, "/church/dashboard", "church")
       toast.success("Login successful!")
     } catch (error: any) {
       toast.error(error.message || "Failed to login")

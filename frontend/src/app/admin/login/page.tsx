@@ -97,7 +97,7 @@ export default function SuperAdminLoginPage() {
           </Link>
 
           <Link
-            href="/login"
+            href="/church/login"
             className="text-xs text-slate-400 hover:text-amber-400 inline-flex items-center gap-1.5 transition-colors font-medium py-1 px-2.5 rounded-lg border border-slate-800 hover:border-amber-500/30 bg-slate-900/50"
           >
             <Church className="size-3.5" />
@@ -134,7 +134,7 @@ export default function SuperAdminLoginPage() {
                     size="sm"
                     variant="outline"
                     className="h-7 text-xs border-red-500/40 bg-red-900/30 text-white hover:bg-red-900/60"
-                    onClick={() => router.push("/login")}
+                    onClick={() => router.push("/church/login")}
                   >
                     Go to Church Admin Login <ArrowRight className="size-3 ml-1" />
                   </Button>

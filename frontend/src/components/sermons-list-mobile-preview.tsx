@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { SearchIcon, HomeIcon, PlayIcon, HeartIcon, CalendarIcon, MoreHorizontalIcon, PlaySquareIcon } from 'lucide-react';
-import { Sermon, SermonSeries } from '@/app/(admin)/sermons/page';
+import { Sermon, SermonSeries } from '@/app/church/sermons/page';
 
 interface SermonsListPreviewProps {
   sermons: Sermon[];

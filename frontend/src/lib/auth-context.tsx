@@ -61,6 +61,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         sessionStorage.setItem("portal_mode", "super");
         return "super";
       }
+      if (pathname?.startsWith("/church") || pathname?.startsWith("/charch")) {
+        sessionStorage.setItem("portal_mode", "church");
+        return "church";
+      }
       const savedPortal = sessionStorage.getItem("portal_mode");
       if (savedPortal === "super" || savedPortal === "church") {
         return savedPortal;
@@ -85,6 +89,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         pathname === "/" ||
         pathname?.startsWith("/register-church") ||
         pathname?.startsWith("/login") ||
+        pathname?.startsWith("/church/login") ||
+        pathname?.startsWith("/charch/login") ||
         pathname?.startsWith("/admin/login") ||
         pathname?.startsWith("/forgot-password") ||
         pathname?.startsWith("/reset-password") ||
@@ -142,7 +148,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             if (isSuper) {
               router.push("/admin/login");
             } else {
-              router.push("/login");
+              router.push("/church/login");
             }
           }
         }
@@ -153,7 +159,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           if (isSuper) {
             router.push("/admin/login");
           } else {
-            router.push("/login");
+            router.push("/church/login");
           }
         }
       }
@@ -198,7 +204,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const exitChurchMode = () => {
     setActiveChurch(null);
-    router.push("/churches");
+    router.push("/admin/churches");
   };
 
   const login = (
@@ -254,7 +260,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } else if (isSuper) {
       router.push("/admin");
     } else {
-      router.push("/dashboard");
+      router.push("/church/dashboard");
     }
   };
 
@@ -287,7 +293,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
       setUser(null);
       setActiveChurchState(null);
-      router.push("/login");
+      router.push("/church/login");
     }
   };
 

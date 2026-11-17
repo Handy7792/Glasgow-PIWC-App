@@ -58,67 +58,67 @@ import { apiFetch } from "@/lib/api"
 const churchAdminNav = [
   {
     title: "Dashboard",
-    url: "/dashboard",
+    url: "/church/dashboard",
     icon: <LayoutDashboard />,
   },
   {
     title: "Sermons",
-    url: "/sermons",
+    url: "/church/sermons",
     icon: <Mic />,
   },
   {
     title: "Gives",
-    url: "/giving",
+    url: "/church/giving",
     icon: <Gift />,
   },
   {
     title: "Prayer",
-    url: "/prayer",
+    url: "/church/prayer",
     icon: <HandHeart />,
   },
   {
     title: "Community",
-    url: "/community",
+    url: "/church/community",
     icon: <Users />,
   },
   {
     title: "Event",
-    url: "/events",
+    url: "/church/events",
     icon: <CalendarDays />,
   },
   {
     title: "Devotionals",
-    url: "/devotionals",
+    url: "/church/devotionals",
     icon: <BookOpen />,
   },
   {
     title: "Bible",
-    url: "/bible",
+    url: "/church/bible",
     icon: <Book />,
   },
   {
     title: "Watch Live",
-    url: "/watch-live",
+    url: "/church/watch-live",
     icon: <Tv />,
   },
   {
     title: "History and core Values",
-    url: "/history",
+    url: "/church/history",
     icon: <Landmark />,
   },
   {
     title: "Contact & Mission",
-    url: "/contact-mission",
+    url: "/church/contact-mission",
     icon: <Phone />,
   },
   {
     title: "API & Keys",
-    url: "/api-keys",
+    url: "/church/api-keys",
     icon: <Key />,
   },
   {
     title: "Sunday Service Time",
-    url: "/sunday-service",
+    url: "/church/sunday-service",
     icon: <Clock />,
   },
 ]
@@ -132,37 +132,37 @@ const superAdminNav = [
   },
   {
     title: "All Churches",
-    url: "/churches",
+    url: "/admin/churches",
     icon: <Building2 />,
   },
   {
     title: "All API Keys",
-    url: "/api-keys",
+    url: "/admin/api-keys",
     icon: <Key />,
   },
   {
     title: "Platform Users",
-    url: "/users",
+    url: "/admin/users",
     icon: <User />,
   },
   {
     title: "Media Library",
-    url: "/media",
+    url: "/admin/media",
     icon: <Film />,
   },
   {
     title: "Legal Documents",
-    url: "/legal",
+    url: "/admin/legal",
     icon: <FileText />,
   },
   {
     title: "Notifications",
-    url: "/notifications",
+    url: "/admin/notifications",
     icon: <Bell />,
   },
   {
     title: "Feedback & Reports",
-    url: "/feedback",
+    url: "/admin/feedback",
     icon: <MessageSquare />,
   },
 ]
@@ -220,7 +220,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               asChild
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
-              <Link href={isManagingChurch ? "/dashboard" : isSuperAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2.5">
+              <Link href={isManagingChurch ? "/church/dashboard" : isSuperAdmin ? "/admin" : "/church/dashboard"} className="flex items-center gap-2.5">
                 <div className={`size-8 rounded-lg p-1 flex items-center justify-center shrink-0 overflow-hidden border ${isSuperAdmin && !isManagingChurch
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-600'
                   : isManagingChurch
