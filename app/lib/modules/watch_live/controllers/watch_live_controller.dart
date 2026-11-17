@@ -202,7 +202,7 @@ class WatchLiveController extends GetxController {
     }
   }
 
-  void _scrollToTop() {
+  void scrollToTop() {
     if (scrollController.hasClients) {
       scrollController.animateTo(
         0.0,

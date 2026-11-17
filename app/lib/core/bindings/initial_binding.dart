@@ -17,7 +17,9 @@ class InitialBinding extends Bindings {
     Get.put(StorageService(), permanent: true);
     Get.put(InternetController(), permanent: true);
     Get.put(ApiClient(), permanent: true);
-    Get.put(ChurchService().init(), permanent: true);
+    if (!Get.isRegistered<ChurchService>()) {
+      Get.put(ChurchService(), permanent: true);
+    }
     Get.put(AuthService(), permanent: true);
 
     // ─── Repositories ───

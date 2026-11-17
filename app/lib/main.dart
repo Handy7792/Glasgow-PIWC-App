@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:handy/core/services/storage_service.dart';
+import 'package:handy/core/services/church_service.dart';
 import 'package:handy/core/services/notification_service.dart';
 import 'package:handy/core/services/deep_link_service.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -107,6 +108,10 @@ void main() async {
 
   // Initialize services here
   await StorageService.init();
+  await Get.putAsync<ChurchService>(
+    () async => await ChurchService().init(),
+    permanent: true,
+  );
   await Get.putAsync<NotificationService>(
     () async => await NotificationService().init(),
   );

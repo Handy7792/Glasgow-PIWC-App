@@ -79,7 +79,7 @@ class ChurchModel {
 
   // Fallback default church (PIWC Stoneyburn)
   static ChurchModel get defaultChurch => ChurchModel(
-        id: 'default_piwc_stoneyburn',
+        id: '6afa8ae44c5e4702f2b95259',
         name: 'PIWC Stoneyburn',
         slug: 'piwc-stoneyburn',
         city: 'Stoneyburn',

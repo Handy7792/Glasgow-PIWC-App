@@ -15,6 +15,12 @@ class ChurchService extends GetxService {
   String get activeChurchName => activeChurch?.name ?? 'PIWC Stoneyburn';
   String? get activeChurchLogo => activeChurch?.logoUrl;
 
+  @override
+  void onInit() {
+    super.onInit();
+    init();
+  }
+
   Future<ChurchService> init() async {
     try {
       final jsonStr = await StorageService.getString(_storageKey);
