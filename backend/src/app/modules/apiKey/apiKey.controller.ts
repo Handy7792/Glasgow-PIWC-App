@@ -16,7 +16,10 @@ const createApiKey = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllApiKeys = catchAsync(async (req: Request, res: Response) => {
-  const churchId = (req.query.churchId as string) || (req.churchId as any)?.toString();
+  const churchId =
+    (req.query.churchId as string) ||
+    (req.headers['x-church-id'] as string) ||
+    (req.churchId as any)?.toString();
   const result = await ApiKeyService.getAllApiKeys(req.user, churchId);
 
   sendResponse(res, {

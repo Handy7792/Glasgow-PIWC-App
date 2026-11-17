@@ -50,6 +50,7 @@ import {
   Activity,
   Layers,
   Sparkles,
+  Lock,
 } from "lucide-react";
 
 interface ApiKeyItem {
@@ -60,23 +61,28 @@ interface ApiKeyItem {
     _id: string;
     name: string;
     slug: string;
-    logo_url?: string;
+  };
+  createdBy?: {
+    name: string;
+    email: string;
+    role: string;
   };
   scopes: string[];
   isActive: boolean;
   usageCount: number;
   lastUsedAt?: string;
-  expiresAt?: string;
+  expiresAt?: string | null;
   createdAt: string;
 }
 
 interface ApiEndpointItem {
   _id: string;
-  category: string;
   name: string;
-  endpoint: string;
+  category: string;
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  endpoint: string;
   isPublicApi: boolean;
+  requiredScope: string;
   description?: string;
 }
 
@@ -93,8 +99,8 @@ const CATEGORY_OPTIONS = [
   "Legal",
 ];
 
-export default function ApiKeysPage() {
-  const { user } = useAuth();
+export default function ChurchApiKeysPage() {
+  const { user, activeChurch } = useAuth();
   const isSuperAdmin = user?.role === "SUPER_ADMIN";
   const [activeTab, setActiveTab] = useState("keys");
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
@@ -106,7 +112,7 @@ export default function ApiKeysPage() {
   const [catalogSearch, setCatalogSearch] = useState("");
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("ALL");
 
-  // Create Key Dialog state
+  // Create Key Dialog state (Church Admin only)
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createName, setCreateName] = useState("");
   const [allScopesChecked, setAllScopesChecked] = useState(true);
@@ -162,10 +168,15 @@ export default function ApiKeysPage() {
   useEffect(() => {
     fetchKeys();
     fetchCatalog();
-  }, []);
+  }, [activeChurch]);
 
-  // Handle Create API Key
+  // Handle Create API Key (Church Admin only)
   const handleCreate = async () => {
+    if (isSuperAdmin) {
+      toast.error("Super Administrators cannot create church API keys");
+      return;
+    }
+
     if (!createName.trim()) {
       toast.error("Please enter a name for the API key");
       return;
@@ -218,43 +229,22 @@ export default function ApiKeysPage() {
         body: JSON.stringify({ isActive: !key.isActive }),
       });
       if (res?.success) {
-        toast.success(`Key ${!key.isActive ? "activated" : "deactivated"}`);
+        toast.success(`API key ${!key.isActive ? "activated" : "disabled"}`);
         setKeys(prev =>
-          prev.map(k => (k._id === key._id ? { ...k, isActive: !k.isActive } : k))
+          prev.map(k => (k._id === key._id ? { ...k, isActive: !key.isActive } : k))
         );
       }
     } catch (error: any) {
-      toast.error(error.message || "Failed to update status");
+      toast.error(error.message || "Failed to toggle API key status");
     }
   };
 
-  // Handle Regenerate Key
-  const handleRegenerate = async (id: string) => {
-    try {
-      const res = await apiFetch(`/api-keys/${id}/regenerate`, {
-        method: "POST",
-      });
-      if (res?.success) {
-        toast.success("API key regenerated with a new secret!");
-        setRevealKey(res.data.rawKey);
-        fetchKeys();
-      }
-    } catch (error: any) {
-      toast.error(error.message || "Failed to regenerate API key");
-    }
-  };
-
-  // Handle Open Edit Modal
+  // Open Edit Modal
   const openEdit = (key: ApiKeyItem) => {
     setEditingKey(key);
     setEditName(key.name);
-    if (key.scopes.includes("*")) {
-      setEditAllScopes(true);
-      setEditScopes([]);
-    } else {
-      setEditAllScopes(false);
-      setEditScopes(key.scopes);
-    }
+    setEditAllScopes(key.scopes.includes("*"));
+    setEditScopes(key.scopes.filter(s => s !== "*"));
   };
 
   // Handle Save Edit
@@ -282,7 +272,28 @@ export default function ApiKeysPage() {
     }
   };
 
-  // Handle Delete Key
+  // Handle Regenerate Key (Church Admin only)
+  const handleRegenerate = async (id: string) => {
+    if (isSuperAdmin) {
+      toast.error("Super Administrators cannot regenerate church API keys");
+      return;
+    }
+    if (!confirm("Are you sure? The old key will immediately stop working.")) return;
+    try {
+      const res = await apiFetch(`/api-keys/${id}/regenerate`, {
+        method: "POST",
+      });
+      if (res?.success) {
+        toast.success("API key regenerated!");
+        setRevealKey(res.data.rawKey);
+        fetchKeys();
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to regenerate API key");
+    }
+  };
+
+  // Handle Delete / Remove Key (Both Super Admin and Church Admin can delete)
   const handleDelete = async () => {
     if (!deletingKey) return;
     try {
@@ -291,7 +302,7 @@ export default function ApiKeysPage() {
         method: "DELETE",
       });
       if (res?.success) {
-        toast.success("API key permanently revoked");
+        toast.success("API key permanently removed and revoked");
         setDeletingKey(null);
         fetchKeys();
       }
@@ -378,16 +389,19 @@ export default function ApiKeysPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Key className="w-8 h-8 text-primary" /> API Keys & Integrations
+            <Key className="w-8 h-8 text-primary" /> API Keys &amp; Integrations
           </h2>
           <p className="text-muted-foreground mt-1">
-            Generate and manage API keys for n8n, Make, and AI automations, and configure granular access controls.
+            {isSuperAdmin
+              ? `Inspection and revocation of API keys for ${activeChurch?.name || "this church"}.`
+              : "Generate and manage API keys for n8n, Make, and automations for your church."}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {isSuperAdmin ? (
-            <Badge variant="outline" className="border-blue-300 text-blue-700 bg-blue-50 py-1 px-3 text-xs">
-              Super Admin View: Oversight of all churches (Revocation authority)
+            <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10 py-1.5 px-3 text-xs font-semibold flex items-center gap-1.5">
+              <Lock className="size-3.5" />
+              <span>Super Admin View: Read &amp; Revocation Authority (Only Church Admin can create keys)</span>
             </Badge>
           ) : (
             <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
@@ -404,7 +418,7 @@ export default function ApiKeysPage() {
             <Key className="w-4 h-4" /> API Keys ({keys.length})
           </TabsTrigger>
           <TabsTrigger value="catalog" className="gap-2">
-            <Layers className="w-4 h-4" /> API Catalog & Controls ({catalog.length})
+            <Layers className="w-4 h-4" /> API Catalog &amp; Controls ({catalog.length})
           </TabsTrigger>
         </TabsList>
 
@@ -450,18 +464,20 @@ export default function ApiKeysPage() {
                   {keys.reduce((sum, k) => sum + (k.usageCount || 0), 0)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Requests served via API keys
+                  Cumulative calls through this church&apos;s keys
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Keys Table Card */}
+          {/* API Keys Table */}
           <Card>
             <CardHeader>
-              <CardTitle>Your API Keys</CardTitle>
+              <CardTitle>Active API Keys</CardTitle>
               <CardDescription>
-                API keys authorize external services (like n8n, Make, or Zapier) to call your church backend APIs securely.
+                {isSuperAdmin
+                  ? `Viewing API keys generated for ${activeChurch?.name || "this church"}. You can inspect activity and permanently remove keys.`
+                  : "API keys provide full or scoped programmatic access to this church's data. Keep your secret keys safe."}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -472,18 +488,21 @@ export default function ApiKeysPage() {
                   <Key className="w-12 h-12 mx-auto text-muted-foreground opacity-50" />
                   <p className="font-medium text-lg">No API keys created yet</p>
                   <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                    Generate an API key to connect n8n, Make, or custom automation workflows to your Church App.
+                    {isSuperAdmin
+                      ? `No API keys have been generated for ${activeChurch?.name || "this church"} yet. Only the local church administrator can create API keys.`
+                      : "Generate an API key to connect n8n, Make, or custom automation workflows to your Church App."}
                   </p>
-                  <Button onClick={() => setIsCreateOpen(true)} className="mt-2">
-                    <Plus className="w-4 h-4 mr-2" /> Create First Key
-                  </Button>
+                  {!isSuperAdmin && (
+                    <Button onClick={() => setIsCreateOpen(true)} className="mt-2">
+                      <Plus className="w-4 h-4 mr-2" /> Create First Key
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-md border">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        {isSuperAdmin && <TableHead>Church</TableHead>}
                         <TableHead>Key Name</TableHead>
                         <TableHead>Key Prefix</TableHead>
                         <TableHead>Allowed Scopes</TableHead>
@@ -496,15 +515,6 @@ export default function ApiKeysPage() {
                     <TableBody>
                       {keys.map(key => (
                         <TableRow key={key._id}>
-                          {isSuperAdmin && (
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="font-semibold text-xs text-blue-700 bg-blue-50/60 border-blue-200">
-                                  {key.church?.name || "PIWC Stoneyburn"}
-                                </Badge>
-                              </div>
-                            </TableCell>
-                          )}
                           <TableCell className="font-semibold">{key.name}</TableCell>
                           <TableCell>
                             <code className="text-xs bg-muted px-2 py-1 rounded font-mono text-muted-foreground">
@@ -551,7 +561,7 @@ export default function ApiKeysPage() {
                                 onClick={() => setDeletingKey(key)}
                                 className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 text-xs h-8"
                               >
-                                <Trash2 className="w-3.5 h-3.5 mr-1" /> Revoke Key
+                                <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove Key
                               </Button>
                             ) : (
                               <DropdownMenu>
@@ -594,9 +604,9 @@ export default function ApiKeysPage() {
             <CardHeader>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                  <CardTitle>API Catalog & Access Control</CardTitle>
+                  <CardTitle>API Catalog &amp; Access Control</CardTitle>
                   <CardDescription>
-                    Browse all available church endpoints. Turn access ON or OFF for each individual endpoint to control what automations can do.
+                    Browse available church endpoints and verify category permissions for your automations.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
@@ -618,45 +628,33 @@ export default function ApiKeysPage() {
                   size="sm"
                   variant={selectedCategoryFilter === "ALL" ? "default" : "outline"}
                   onClick={() => setSelectedCategoryFilter("ALL")}
-                  className="text-xs h-7"
                 >
-                  All ({catalog.length})
+                  All Categories ({catalog.length})
                 </Button>
-                {CATEGORY_OPTIONS.map(cat => {
-                  const count = catalog.filter(c => c.category === cat).length;
-                  if (count === 0) return null;
-                  return (
-                    <Button
-                      key={cat}
-                      size="sm"
-                      variant={selectedCategoryFilter === cat ? "default" : "outline"}
-                      onClick={() => setSelectedCategoryFilter(cat)}
-                      className="text-xs h-7"
-                    >
-                      {cat} ({count})
-                    </Button>
-                  );
-                })}
+                {Array.from(new Set(catalog.map(c => c.category))).map(cat => (
+                  <Button
+                    key={cat}
+                    size="sm"
+                    variant={selectedCategoryFilter === cat ? "default" : "outline"}
+                    onClick={() => setSelectedCategoryFilter(cat)}
+                  >
+                    {cat} ({catalog.filter(c => c.category === cat).length})
+                  </Button>
+                ))}
               </div>
             </CardHeader>
             <CardContent>
               {catalogLoading ? (
                 <div className="p-8 text-center text-muted-foreground">Loading catalog...</div>
-              ) : Object.keys(groupedCatalog).length === 0 ? (
-                <div className="p-8 text-center text-muted-foreground">
-                  No endpoints matched your search criteria.
-                </div>
               ) : (
                 <div className="space-y-6">
                   {Object.entries(groupedCatalog).map(([category, endpoints]) => (
-                    <div key={category} className="space-y-2">
-                      <div className="flex items-center justify-between border-b pb-2">
-                        <h3 className="font-semibold text-lg flex items-center gap-2">
-                          <Layers className="w-4 h-4 text-primary" /> {category}
-                          <Badge variant="outline" className="text-xs font-normal">
-                            {endpoints.filter(e => e.isPublicApi).length}/{endpoints.length} Enabled
-                          </Badge>
-                        </h3>
+                    <div key={category} className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-base">{category}</h3>
+                        <Badge variant="outline" className="text-xs">
+                          {endpoints.length} endpoints
+                        </Badge>
                       </div>
 
                       <div className="rounded-md border">
@@ -664,9 +662,10 @@ export default function ApiKeysPage() {
                           <TableHeader>
                             <TableRow>
                               <TableHead className="w-20">Method</TableHead>
-                              <TableHead className="w-[320px]">Endpoint Path</TableHead>
-                              <TableHead>Purpose & Description</TableHead>
-                              <TableHead className="text-right w-36">API Access</TableHead>
+                              <TableHead>Endpoint Path</TableHead>
+                              <TableHead>Action / Name</TableHead>
+                              <TableHead>Required Scope</TableHead>
+                              <TableHead className="text-right">API Access</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -674,28 +673,20 @@ export default function ApiKeysPage() {
                               <TableRow key={ep._id}>
                                 <TableCell>{getMethodBadge(ep.method)}</TableCell>
                                 <TableCell>
-                                  <div className="flex items-center gap-2">
-                                    <code className="text-xs font-mono bg-muted px-2 py-1 rounded">
-                                      {ep.endpoint}
-                                    </code>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                                      onClick={() => copyToClipboard(ep.endpoint)}
-                                      title="Copy path"
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                    </Button>
-                                  </div>
+                                  <code className="text-xs font-mono font-bold bg-muted px-2 py-1 rounded">
+                                    {ep.endpoint}
+                                  </code>
                                 </TableCell>
                                 <TableCell>
                                   <div className="font-medium text-sm">{ep.name}</div>
                                   {ep.description && (
-                                    <div className="text-xs text-muted-foreground">
-                                      {ep.description}
-                                    </div>
+                                    <div className="text-xs text-muted-foreground">{ep.description}</div>
                                   )}
+                                </TableCell>
+                                <TableCell>
+                                  <Badge variant="outline" className="text-xs font-mono">
+                                    {ep.requiredScope}
+                                  </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
                                   <div className="flex items-center justify-end gap-2">
@@ -704,10 +695,8 @@ export default function ApiKeysPage() {
                                       onCheckedChange={() => handleToggleCatalogAccess(ep)}
                                     />
                                     <span
-                                      className={`text-xs w-16 text-left ${
-                                        ep.isPublicApi
-                                          ? "text-emerald-600 font-medium"
-                                          : "text-muted-foreground"
+                                      className={`text-xs font-semibold ${
+                                        ep.isPublicApi ? "text-emerald-600" : "text-muted-foreground"
                                       }`}
                                     >
                                       {ep.isPublicApi ? "Enabled" : "Disabled"}
@@ -728,102 +717,104 @@ export default function ApiKeysPage() {
         </TabsContent>
       </Tabs>
 
-      {/* ──────────────────────── DIALOG: CREATE KEY ──────────────────────── */}
-      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Create New API Key</DialogTitle>
-            <DialogDescription>
-              Assign a recognizable name and select which categories this key can access.
-            </DialogDescription>
-          </DialogHeader>
+      {/* ──────────────────────── DIALOG: CREATE KEY (CHURCH ADMIN ONLY) ──────────────────────── */}
+      {!isSuperAdmin && (
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Create New API Key</DialogTitle>
+              <DialogDescription>
+                Assign a recognizable name and select which categories this key can access for your church.
+              </DialogDescription>
+            </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="key-name">Key Name</Label>
-              <Input
-                id="key-name"
-                placeholder="e.g. n8n Automation, Zapier Sync, Mobile AI Agent"
-                value={createName}
-                onChange={e => setCreateName(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Scope Permissions</Label>
-              <div className="flex items-center space-x-2 pb-2 border-b">
-                <Checkbox
-                  id="scope-all"
-                  checked={allScopesChecked}
-                  onCheckedChange={checked => {
-                    setAllScopesChecked(!!checked);
-                    if (checked) setSelectedScopes([]);
-                  }}
+            <div className="space-y-4 py-2">
+              <div className="space-y-2">
+                <Label htmlFor="key-name">Key Name</Label>
+                <Input
+                  id="key-name"
+                  placeholder="e.g. n8n Sermon Automation, Website Sync"
+                  value={createName}
+                  onChange={e => setCreateName(e.target.value)}
                 />
-                <label
-                  htmlFor="scope-all"
-                  className="text-sm font-semibold leading-none cursor-pointer"
-                >
-                  Full Access to All Allowed Categories (*)
-                </label>
               </div>
 
-              {!allScopesChecked && (
-                <div className="grid grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
-                  {CATEGORY_OPTIONS.map(cat => {
-                    const isChecked = selectedScopes.includes(cat);
-                    return (
-                      <div key={cat} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`cat-${cat}`}
-                          checked={isChecked}
-                          onCheckedChange={checked => {
-                            if (checked) {
-                              setSelectedScopes(prev => [...prev, cat]);
-                            } else {
-                              setSelectedScopes(prev => prev.filter(s => s !== cat));
-                            }
-                          }}
-                        />
-                        <label
-                          htmlFor={`cat-${cat}`}
-                          className="text-xs leading-none cursor-pointer"
-                        >
-                          {cat}
-                        </label>
-                      </div>
-                    );
-                  })}
+              <div className="space-y-2">
+                <Label>Scope Permissions</Label>
+                <div className="flex items-center space-x-2 pb-2 border-b">
+                  <Checkbox
+                    id="scope-all"
+                    checked={allScopesChecked}
+                    onCheckedChange={checked => {
+                      setAllScopesChecked(!!checked);
+                      if (checked) setSelectedScopes([]);
+                    }}
+                  />
+                  <label
+                    htmlFor="scope-all"
+                    className="text-sm font-semibold leading-none cursor-pointer"
+                  >
+                    Full Access to All Allowed Categories (*)
+                  </label>
                 </div>
-              )}
+
+                {!allScopesChecked && (
+                  <div className="grid grid-cols-2 gap-2 pt-1 max-h-48 overflow-y-auto pr-1">
+                    {CATEGORY_OPTIONS.map(cat => {
+                      const isChecked = selectedScopes.includes(cat);
+                      return (
+                        <div key={cat} className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`cat-${cat}`}
+                            checked={isChecked}
+                            onCheckedChange={checked => {
+                              if (checked) {
+                                setSelectedScopes(prev => [...prev, cat]);
+                              } else {
+                                setSelectedScopes(prev => prev.filter(s => s !== cat));
+                              }
+                            }}
+                          />
+                          <label
+                            htmlFor={`cat-${cat}`}
+                            className="text-xs leading-none cursor-pointer"
+                          >
+                            {cat}
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="expiry">Key Expiry</Label>
+                <select
+                  id="expiry"
+                  value={expiryDays}
+                  onChange={e => setExpiryDays(e.target.value)}
+                  className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
+                >
+                  <option value="never">Never Expires (Recommended for ongoing automations)</option>
+                  <option value="30">Expires in 30 Days</option>
+                  <option value="90">Expires in 90 Days</option>
+                  <option value="365">Expires in 1 Year</option>
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="expiry">Key Expiry</Label>
-              <select
-                id="expiry"
-                value={expiryDays}
-                onChange={e => setExpiryDays(e.target.value)}
-                className="w-full h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm"
-              >
-                <option value="never">Never Expires (Recommended for ongoing automations)</option>
-                <option value="30">Expires in 30 Days</option>
-                <option value="90">Expires in 90 Days</option>
-                <option value="365">Expires in 1 Year</option>
-              </select>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={creating}>
-              {creating ? "Generating..." : "Generate Key"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleCreate} disabled={creating}>
+                {creating ? "Generating..." : "Generate Key"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* ──────────────────────── DIALOG: REVEAL KEY (SHOW ONCE) ──────────────────────── */}
       <Dialog open={!!revealKey} onOpenChange={() => setRevealKey(null)}>
@@ -959,15 +950,15 @@ export default function ApiKeysPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ──────────────────────── DIALOG: DELETE CONFIRMATION ──────────────────────── */}
+      {/* ──────────────────────── DIALOG: DELETE / REMOVE CONFIRMATION ──────────────────────── */}
       <Dialog open={!!deletingKey} onOpenChange={() => setDeletingKey(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
-              <Trash2 className="w-5 h-5" /> Revoke API Key?
+              <Trash2 className="w-5 h-5" /> Remove &amp; Revoke API Key?
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to revoke <strong>{deletingKey?.name}</strong>? Any automations (n8n, Make, scripts) using this key will immediately be blocked. This action cannot be undone.
+              Are you sure you want to permanently remove and revoke <strong>{deletingKey?.name}</strong>? Any automations (n8n, Make, scripts) using this key will immediately be blocked. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
 
@@ -976,7 +967,7 @@ export default function ApiKeysPage() {
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Revoking..." : "Revoke & Delete"}
+              {deleting ? "Removing..." : "Permanently Remove Key"}
             </Button>
           </DialogFooter>
         </DialogContent>

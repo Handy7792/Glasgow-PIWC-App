@@ -26,6 +26,13 @@ const createApiKey = async (
   user: any,
   payload: { name: string; scopes?: string[]; expiresAt?: string | null; churchId?: string }
 ): Promise<{ apiKey: IApiKey; rawKey: string }> => {
+  if (user.role === USER_ROLES.SUPER_ADMIN) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      'Super Administrators cannot create church API keys. Only local church administrators can create their own church API keys.'
+    );
+  }
+
   let targetChurchId = payload.churchId || user.church;
 
   if (!targetChurchId) {
@@ -150,15 +157,20 @@ const regenerateApiKey = async (
   id: string,
   user: any
 ): Promise<{ apiKey: IApiKey; rawKey: string }> => {
+  if (user.role === USER_ROLES.SUPER_ADMIN) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      'Super Administrators cannot regenerate church API keys. Only local church administrators can manage their key secrets.'
+    );
+  }
+
   const existing = await ApiKey.findById(id);
   if (!existing) {
     throw new ApiError(StatusCodes.NOT_FOUND, 'API Key not found');
   }
 
-  if (user.role !== USER_ROLES.SUPER_ADMIN) {
-    if (String(existing.church) !== String(user.church)) {
-      throw new ApiError(StatusCodes.FORBIDDEN, 'You do not have permission to regenerate this API key');
-    }
+  if (String(existing.church) !== String(user.church)) {
+    throw new ApiError(StatusCodes.FORBIDDEN, 'You do not have permission to regenerate this API key');
   }
 
   const { rawKey, prefix, hashedKey } = generateKeyPair();

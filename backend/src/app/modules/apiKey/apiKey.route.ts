@@ -21,10 +21,10 @@ router.patch(
   ApiKeyController.toggleCatalogAccess
 );
 
-// API Keys CRUD
+// API Keys CRUD - Only Church Admin can create or regenerate keys
 router.post(
   '/',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.ADMIN),
   validateRequest(ApiKeyValidation.createApiKeyZodSchema),
   ApiKeyController.createApiKey
 );
@@ -56,7 +56,7 @@ router.delete(
 
 router.post(
   '/:id/regenerate',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.ADMIN),
   ApiKeyController.regenerateApiKey
 );
 
