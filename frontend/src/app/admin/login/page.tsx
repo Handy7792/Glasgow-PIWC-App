@@ -239,33 +239,6 @@ export default function SuperAdminLoginPage() {
               )}
             </Button>
           </form>
-
-          {/* Switch to Local Church Admin */}
-          <div className="mt-8 pt-6 border-t border-slate-900 flex flex-col gap-3">
-            <div className="rounded-xl bg-slate-900/60 border border-slate-800/80 p-3.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
-                  <Church className="size-4" />
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-200">
-                    Local Church Administrator?
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    Sign in to manage sermons, events, and giving.
-                  </div>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                asChild
-                className="h-8 text-xs border-slate-700 hover:bg-slate-800 text-slate-200 shrink-0"
-              >
-                <Link href="/login">Church Login</Link>
-              </Button>
-            </div>
-          </div>
         </div>
 
         {/* Footer */}
