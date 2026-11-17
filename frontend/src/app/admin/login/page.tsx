@@ -9,25 +9,17 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
 import {
   Shield,
   Lock,
   ArrowRight,
-  ArrowLeft,
   Loader2,
   KeyRound,
   Mail,
   Eye,
   EyeOff,
-  Building2,
-  Server,
-  Activity,
-  CheckCircle2,
   AlertCircle,
   Fingerprint,
-  Layers,
-  Cpu,
   Church,
 } from "lucide-react"
 
@@ -207,7 +199,7 @@ export default function SuperAdminLoginPage() {
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors"
+                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="size-4" />
@@ -277,136 +269,32 @@ export default function SuperAdminLoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="pt-6 border-t border-slate-900 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="pt-6 border-t border-slate-900 text-xs text-slate-500 flex items-center justify-between">
           <span>&copy; {new Date().getFullYear()} Church Platform Master System</span>
-          <span className="flex items-center gap-1.5 text-amber-500/80">
-            <span className="size-1.5 rounded-full bg-emerald-500 inline-block" />
-            <span>Root Infrastructure Active</span>
-          </span>
+          <span className="text-[11px] text-slate-600">Encrypted Admin Access</span>
         </div>
       </div>
 
-      {/* RIGHT COLUMN: EXECUTIVE VISUAL PREVIEW & TELEMETRY */}
-      <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-12 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 border-l border-slate-900">
-        {/* Background Visual Grid & Ambient Orbs */}
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />
-        <div className="absolute top-1/4 right-1/4 w-[500px] h-[500px] bg-amber-500/10 blur-[140px] rounded-full pointer-events-none" />
-        <div className="absolute bottom-1/4 left-1/4 w-[400px] h-[400px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none" />
-
-        {/* Top Header Badge */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/80 border border-slate-800 text-slate-300 backdrop-blur-md">
-            <Server className="size-3.5 text-emerald-400" />
-            <span>All Assemblies Online</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-emerald-400 font-semibold">100% Operational</span>
-          </div>
-
-          <div className="text-xs text-slate-400 flex items-center gap-1 font-mono">
-            <Cpu className="size-3.5 text-amber-500" />
-            <span>Multi-Tenant Node 01</span>
-          </div>
-        </div>
-
-        {/* Center Showcase Card: Platform Command Mockup */}
-        <div className="relative z-10 my-auto py-8 max-w-xl mx-auto w-full">
-          <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 backdrop-blur-xl shadow-2xl overflow-hidden p-6 space-y-6 ring-1 ring-white/5">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 flex items-center justify-center font-bold shadow-md shadow-amber-500/20">
-                  <Shield className="size-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-white text-base leading-tight">
-                    Platform Control Architecture
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Unified multi-church operations &amp; integration engine
-                  </p>
-                </div>
-              </div>
-              <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-xs py-1">
-                Root Scope
-              </Badge>
+      {/* RIGHT COLUMN: BACKGROUND IMAGE WITH PROFESSIONAL OVERLAY */}
+      <div className="relative hidden lg:block lg:col-span-6 xl:col-span-7 bg-muted overflow-hidden">
+        <img
+          src="/church_auth_bg.png"
+          alt="Church Platform Architecture"
+          className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.45] brightness-[0.55]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-slate-950/20 flex flex-col justify-end p-10 xl:p-14 text-white">
+          <div className="max-w-lg">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 backdrop-blur-md text-amber-400 border border-amber-500/40 mb-3.5 shadow-sm">
+              <Shield className="size-3.5" />
+              <span>Platform Super Administration</span>
             </div>
-
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                  <span>Churches Directory</span>
-                  <Building2 className="size-3.5 text-blue-400" />
-                </div>
-                <div className="text-xl font-extrabold text-white">Multi-Tenant</div>
-                <p className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
-                  <CheckCircle2 className="size-3" /> PIWC Stoneyburn &amp; Registered
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                  <span>API Keys &amp; n8n</span>
-                  <KeyRound className="size-3.5 text-amber-400" />
-                </div>
-                <div className="text-xl font-extrabold text-white">Full Automation</div>
-                <p className="text-[11px] text-amber-400 mt-1 flex items-center gap-1">
-                  <Activity className="size-3" /> Endpoints &amp; Cron Orchestration
-                </p>
-              </div>
-            </div>
-
-            {/* Feature List */}
-            <div className="space-y-2.5 pt-1">
-              <div className="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/40 border border-slate-800/60 text-xs">
-                <div className="size-6 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
-                  1
-                </div>
-                <div>
-                  <strong className="text-slate-200 block font-semibold">
-                    Instant Assembly Impersonation
-                  </strong>
-                  <span className="text-slate-400 text-[11px]">
-                    Click any church from the directory to inspect its Sermons, Events, and Giving funds.
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/40 border border-slate-800/60 text-xs">
-                <div className="size-6 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
-                  2
-                </div>
-                <div>
-                  <strong className="text-slate-200 block font-semibold">
-                    Zero-Trust Portal Boundaries
-                  </strong>
-                  <span className="text-slate-400 text-[11px]">
-                    Strict separation between local church administration and global platform master operations.
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-2.5 rounded-lg bg-slate-950/40 border border-slate-800/60 text-xs">
-                <div className="size-6 rounded-md bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 font-bold">
-                  3
-                </div>
-                <div>
-                  <strong className="text-slate-200 block font-semibold">
-                    Global Media &amp; Feedback Governance
-                  </strong>
-                  <span className="text-slate-400 text-[11px]">
-                    Manage platform-wide uploads, user feedback, push notifications, and legal privacy policies.
-                  </span>
-                </div>
-              </div>
-            </div>
+            <h2 className="text-3xl font-extrabold tracking-tight mb-2 text-white">
+              Global Platform Governance
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Master control for multi-church directory, API integrations, and system-wide settings across all assemblies.
+            </p>
           </div>
-        </div>
-
-        {/* Bottom Platform Info */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-500 pt-4 border-t border-slate-900">
-          <span>Enterprise Super Admin Gateway</span>
-          <span className="font-mono text-[11px]">v2.5.0 • High-Security Tier</span>
         </div>
       </div>
     </div>
