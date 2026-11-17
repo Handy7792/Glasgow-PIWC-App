@@ -2,14 +2,50 @@ import Cookies from 'js-cookie';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
-// Simple in-memory cache for GET requests to speed up client-side navigation
+// In-memory cache for GET requests
 const apiCache = new Map<string, { data: any, timestamp: number }>();
 const CACHE_TTL = 60 * 1000; // 60 seconds
 
+export const isSuperPortalPath = (path?: string | null): boolean => {
+  if (!path) return false;
+  return (
+    path.startsWith('/admin') ||
+    path.startsWith('/churches') ||
+    path.startsWith('/users') ||
+    path.startsWith('/media') ||
+    path.startsWith('/feedback') ||
+    path.startsWith('/legal') ||
+    path.startsWith('/notifications')
+  );
+};
+
+export const getActivePortalContext = (): 'super' | 'church' => {
+  if (typeof window !== 'undefined') {
+    const pathname = window.location.pathname;
+    if (isSuperPortalPath(pathname)) {
+      return 'super';
+    }
+    const sessionPortal = sessionStorage.getItem('portal_mode');
+    if (sessionPortal === 'super' || sessionPortal === 'church') {
+      return sessionPortal;
+    }
+  }
+
+  // Fallback based on cookies
+  const hasSuperToken = !!Cookies.get('super_token');
+  const hasChurchToken = !!Cookies.get('church_token') || !!Cookies.get('token');
+
+  if (hasSuperToken && !hasChurchToken) {
+    return 'super';
+  }
+  return 'church';
+};
+
 export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
   const method = (options.method || 'GET').toUpperCase();
-  const cacheKey = `${method}:${endpoint}`;
-  
+  const portal = getActivePortalContext();
+  const cacheKey = `${portal}:${method}:${endpoint}`;
+
   // Return cached data for GET requests if valid (unless disabled)
   if (method === 'GET' && options.cache !== 'no-store') {
     const cached = apiCache.get(cacheKey);
@@ -18,25 +54,32 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
     }
   }
 
-  // If it's a mutation (POST/PUT/DELETE), clear the cache to ensure fresh data
+  // If mutation, clear cache
   if (method !== 'GET') {
     apiCache.clear();
   }
 
-  const token = Cookies.get('token');
+  const isSuper = portal === 'super';
+  const token = isSuper
+    ? (Cookies.get('super_token') || Cookies.get('token'))
+    : (Cookies.get('church_token') || Cookies.get('token'));
+
   const headers = new Headers(options.headers || {});
-  
-  if (token) {
+
+  if (token && !headers.has('Authorization')) {
     headers.set('Authorization', token.startsWith('Bearer') ? token : `Bearer ${token}`);
   }
 
-  // Auto-forward active church ID if available in cookie/storage
-  const activeChurchId = Cookies.get('active_church_id');
+  // Auto-forward active church ID
+  const activeChurchId = isSuper
+    ? Cookies.get('super_active_church_id')
+    : (Cookies.get('church_active_church_id') || Cookies.get('active_church_id'));
+
   if (activeChurchId && !headers.has('x-church-id')) {
     headers.set('x-church-id', activeChurchId);
   }
-  
-  if (!(options.body instanceof FormData)) {
+
+  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -47,23 +90,35 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
 
   // Handle 401 Unauthorized for token refresh
   if (response.status === 401 && endpoint !== '/auth/login' && endpoint !== '/auth/refresh') {
-    const refreshToken = Cookies.get('refreshToken');
+    const refreshToken = isSuper
+      ? Cookies.get('super_refreshToken')
+      : (Cookies.get('church_refreshToken') || Cookies.get('refreshToken'));
+
     if (refreshToken) {
       try {
         const refreshResponse = await fetch(`${API_URL}/auth/refresh`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken })
+          body: JSON.stringify({ refreshToken }),
         });
-        
+
         if (refreshResponse.ok) {
           const refreshData = await refreshResponse.json();
           const newToken = refreshData.data.accessToken;
           const newRefreshToken = refreshData.data.refreshToken;
-          
-          Cookies.set('token', newToken, { expires: 7 });
-          if (newRefreshToken) {
-            Cookies.set('refreshToken', newRefreshToken, { expires: 7 });
+
+          if (isSuper) {
+            Cookies.set('super_token', newToken, { expires: 7 });
+            if (newRefreshToken) {
+              Cookies.set('super_refreshToken', newRefreshToken, { expires: 7 });
+            }
+          } else {
+            Cookies.set('church_token', newToken, { expires: 7 });
+            Cookies.set('token', newToken, { expires: 7 });
+            if (newRefreshToken) {
+              Cookies.set('church_refreshToken', newRefreshToken, { expires: 7 });
+              Cookies.set('refreshToken', newRefreshToken, { expires: 7 });
+            }
           }
 
           // Retry the original request
@@ -73,17 +128,42 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
             headers,
           });
         } else {
-          // Refresh failed, logout
-          Cookies.remove('token');
-          Cookies.remove('refreshToken');
+          // Refresh failed, clean tokens for this portal only
+          if (isSuper) {
+            Cookies.remove('super_token');
+            Cookies.remove('super_refreshToken');
+            Cookies.remove('super_active_church_id');
+            if (typeof window !== 'undefined') {
+              sessionStorage.removeItem('super_user');
+            }
+          } else {
+            Cookies.remove('church_token');
+            Cookies.remove('church_refreshToken');
+            Cookies.remove('church_active_church_id');
+            Cookies.remove('token');
+            Cookies.remove('refreshToken');
+            Cookies.remove('active_church_id');
+            if (typeof window !== 'undefined') {
+              sessionStorage.removeItem('church_user');
+            }
+          }
         }
       } catch (err) {
-        // Ignore or handle refresh network error
+        // Ignore refresh network error
       }
     } else {
-      // No refresh token available, logout immediately
-      Cookies.remove('token');
-      Cookies.remove('refreshToken');
+      if (isSuper) {
+        Cookies.remove('super_token');
+        Cookies.remove('super_refreshToken');
+        Cookies.remove('super_active_church_id');
+      } else {
+        Cookies.remove('church_token');
+        Cookies.remove('church_refreshToken');
+        Cookies.remove('church_active_church_id');
+        Cookies.remove('token');
+        Cookies.remove('refreshToken');
+        Cookies.remove('active_church_id');
+      }
     }
   }
 

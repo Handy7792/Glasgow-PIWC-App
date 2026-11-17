@@ -60,7 +60,7 @@ export default function SuperAdminLoginPage() {
       }
 
       toast.success("Welcome back, Super Administrator!")
-      login(token, refreshToken, userData, "/admin")
+      login(token, refreshToken, userData, "/admin", "super")
     } catch (error: any) {
       const msg = error.message || "Failed to log in as Super Admin"
       setErrorMsg(msg)

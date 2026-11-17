@@ -38,8 +38,8 @@ const COMMON_TIMEZONES = [
 ];
 
 export function SiteHeader() {
-  const { user, activeChurch, exitChurchMode } = useAuth()
-  const isSuperAdmin = user?.role === "SUPER_ADMIN"
+  const { user, activeChurch, exitChurchMode, portal } = useAuth()
+  const isSuperAdmin = portal === "super" || (user?.role === "SUPER_ADMIN" && portal !== "church")
   const isManagingChurch = isSuperAdmin && !!activeChurch
 
   const [time, setTime] = useState<Date | null>(null)
