@@ -39,7 +39,7 @@ interface ChurchItem {
 }
 
 export default function LandingPage() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const [churches, setChurches] = useState<ChurchItem[]>([])
   const [loadingChurches, setLoadingChurches] = useState(true)
 
@@ -105,12 +105,22 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-3">
-            {user ? (
-              <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm">
-                <Link href={user.role === "SUPER_ADMIN" ? "/admin" : "/church/dashboard"} className="flex items-center gap-2">
-                  Go to Dashboard <ArrowRight className="size-4" />
-                </Link>
-              </Button>
+            {user && user.role !== "SUPER_ADMIN" ? (
+              <div className="flex items-center gap-2">
+                <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm">
+                  <Link href="/church/dashboard" className="flex items-center gap-2">
+                    Go to Dashboard <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={logout}
+                  className="text-slate-700 hover:text-red-600 hover:border-red-300 h-9"
+                >
+                  Logout
+                </Button>
+              </div>
             ) : (
               <>
                 <Button variant="ghost" asChild className="text-slate-700 hover:text-blue-600">
@@ -424,9 +434,6 @@ export default function LandingPage() {
             <Link href="/share/legal" className="hover:text-white transition-colors">Terms of Service</Link>
             <Link href="/church/login" className="hover:text-white transition-colors">Church Admin Login</Link>
             <Link href="/register-church" className="hover:text-white transition-colors">Register Church</Link>
-            <Link href="/admin/login" className="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1 font-medium">
-              <ShieldCheck className="size-3.5" /> Super Admin
-            </Link>
           </div>
 
           <div className="text-xs text-slate-500">

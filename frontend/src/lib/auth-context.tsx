@@ -56,27 +56,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
 
   const resolvePortal = (): "super" | "church" => {
-    if (typeof window !== "undefined") {
-      if (isSuperPortalPath(pathname)) {
+    if (isSuperPortalPath(pathname)) {
+      if (typeof window !== "undefined") {
         sessionStorage.setItem("portal_mode", "super");
-        return "super";
       }
-      if (pathname?.startsWith("/church") || pathname?.startsWith("/charch")) {
-        sessionStorage.setItem("portal_mode", "church");
-        return "church";
-      }
-      const savedPortal = sessionStorage.getItem("portal_mode");
-      if (savedPortal === "super" || savedPortal === "church") {
-        return savedPortal;
-      }
+      return "super";
     }
-
-    if (isSuperPortalPath(pathname)) return "super";
-
-    const hasSuper = !!Cookies.get("super_token");
-    const hasChurch = !!Cookies.get("church_token") || !!Cookies.get("token");
-
-    if (hasSuper && !hasChurch) return "super";
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("portal_mode", "church");
+    }
     return "church";
   };
 

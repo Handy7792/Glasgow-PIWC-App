@@ -8,15 +8,7 @@ const CACHE_TTL = 60 * 1000; // 60 seconds
 
 export const isSuperPortalPath = (path?: string | null): boolean => {
   if (!path) return false;
-  return (
-    path.startsWith('/admin') ||
-    path.startsWith('/churches') ||
-    path.startsWith('/users') ||
-    path.startsWith('/media') ||
-    path.startsWith('/feedback') ||
-    path.startsWith('/legal') ||
-    path.startsWith('/notifications')
-  );
+  return path.startsWith('/admin');
 };
 
 export const getActivePortalContext = (): 'super' | 'church' => {
@@ -25,22 +17,9 @@ export const getActivePortalContext = (): 'super' | 'church' => {
     if (isSuperPortalPath(pathname)) {
       return 'super';
     }
-    if (pathname.startsWith('/church') || pathname.startsWith('/charch')) {
-      return 'church';
-    }
-    const sessionPortal = sessionStorage.getItem('portal_mode');
-    if (sessionPortal === 'super' || sessionPortal === 'church') {
-      return sessionPortal;
-    }
+    return 'church';
   }
 
-  // Fallback based on cookies
-  const hasSuperToken = !!Cookies.get('super_token');
-  const hasChurchToken = !!Cookies.get('church_token') || !!Cookies.get('token');
-
-  if (hasSuperToken && !hasChurchToken) {
-    return 'super';
-  }
   return 'church';
 };
 
