@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/lib/auth-context";
 import { apiFetch } from "@/lib/api";
 import { toast } from "sonner";
 import { Loader2, ExternalLink } from "lucide-react";
@@ -22,6 +24,16 @@ const legalTypes = [
 ];
 
 export default function LegalAdminPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: Legal governance is restricted to Platform Super Administrators.");
+      router.replace("/dashboard");
+    }
+  }, [user, authLoading, router]);
+
   const [selectedType, setSelectedType] = useState(legalTypes[0].id);
   const [content, setContent] = useState("");
   const [isActive, setIsActive] = useState(true);

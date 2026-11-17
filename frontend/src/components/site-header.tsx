@@ -109,7 +109,7 @@ export function SiteHeader() {
               className="mx-2 data-[orientation=vertical]:h-4"
             />
             <h1 className="text-base font-medium flex items-center gap-2">
-              <span>{isManagingChurch ? activeChurch.name : "Admin Dashboard"}</span>
+              <span>{isManagingChurch ? activeChurch.name : isSuperAdmin ? "Platform Console" : (activeChurch?.name || "Church Dashboard")}</span>
               {isManagingChurch && (
                 <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700 py-0 px-1.5 font-semibold">
                   Managing Church

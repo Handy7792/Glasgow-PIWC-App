@@ -51,6 +51,7 @@ interface DashboardData {
 
 export default function DashboardPage() {
   const { user } = useAuth()
+  const isSuperAdmin = user?.role === "SUPER_ADMIN"
   const [data, setData] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
@@ -148,7 +149,7 @@ export default function DashboardPage() {
       icon: UsersIcon,
       color: "text-blue-600",
       bg: "bg-blue-50",
-      href: "/users",
+      href: isSuperAdmin ? "/users" : "/community",
     },
     {
       title: "Sermons",

@@ -90,10 +90,17 @@ const churchActions = [
 
 export default function ChurchesAdminPage() {
   const router = useRouter()
-  const { user, activeChurch, setActiveChurch, exitChurchMode } = useAuth()
+  const { user, activeChurch, setActiveChurch, exitChurchMode, loading: authLoading } = useAuth()
   const [churches, setChurches] = useState<ChurchItem[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: Church directory is restricted to Platform Super Administrators.")
+      router.replace("/dashboard")
+    }
+  }, [user, authLoading, router])
 
   useEffect(() => {
     fetchChurches()

@@ -2,6 +2,8 @@
 
 import * as React from "react"
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
+import { useAuth } from "@/lib/auth-context"
 import { Send, Loader2, Bell, Settings2 } from "lucide-react"
 import { toast } from "sonner"
 import { apiFetch } from "@/lib/api"
@@ -14,6 +16,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 
 export default function NotificationsDashboard() {
+  const router = useRouter()
+  const { user, loading: authLoading } = useAuth()
+
+  useEffect(() => {
+    if (!authLoading && user && user.role !== "SUPER_ADMIN") {
+      toast.error("Access denied: Global notifications are restricted to Platform Super Administrators.")
+      router.replace("/dashboard")
+    }
+  }, [user, authLoading, router])
+
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [isSending, setIsSending] = useState(false)
