@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { LoginForm } from "@/components/login-form"
-import { Church, ShieldCheck } from "lucide-react"
+import { Church, ArrowLeft } from "lucide-react"
 
 export default function LoginPage() {
   return (
@@ -16,11 +16,11 @@ export default function LoginPage() {
             <span className="font-bold tracking-tight text-lg">Church Platform</span>
           </Link>
           <Link
-            href="/admin/login"
+            href="/"
             className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 transition-colors"
           >
-            <ShieldCheck className="size-3.5" />
-            Super Admin Portal
+            <ArrowLeft className="size-3.5" />
+            Back to Home
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-center">

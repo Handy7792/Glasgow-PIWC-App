@@ -12,7 +12,7 @@ import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { apiFetch } from "@/lib/api"
 import { toast } from "sonner"
-import { Church, ShieldCheck, ArrowRight } from "lucide-react"
+import { Church } from "lucide-react"
 
 export function LoginForm({
   className,
@@ -117,18 +117,6 @@ export function LoginForm({
               Register Your Church
             </Link>
           </p>
-          <div className="p-3 bg-muted/50 rounded-lg flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <ShieldCheck className="size-4 text-amber-500" />
-              Platform Super Admin?
-            </span>
-            <Link
-              href="/admin/login"
-              className="font-semibold text-xs text-amber-600 dark:text-amber-400 hover:underline inline-flex items-center gap-0.5"
-            >
-              Admin Portal <ArrowRight className="size-3" />
-            </Link>
-          </div>
         </div>
       </FieldGroup>
     </form>
