@@ -25,6 +25,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Label } from "@/components/ui/label"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import {
   Church as ChurchIcon,
   Search,
@@ -50,6 +59,8 @@ import {
   Key,
   Shield,
   Check,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react"
 
 interface ChurchItem {
@@ -91,6 +102,25 @@ export default function ChurchesAdminPage() {
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
 
+  // Add Church Dialog state
+  const [isAddOpen, setIsAddOpen] = useState(false)
+  const [isSubmittingAdd, setIsSubmittingAdd] = useState(false)
+  const [addFormData, setAddFormData] = useState({
+    churchName: "",
+    city: "",
+    country: "",
+    address: "",
+    adminName: "",
+    email: "",
+    password: "",
+    phone: "",
+    sunday_service_time: "10:00 AM – 12:30 PM",
+  })
+
+  // Delete Church Dialog state
+  const [churchToDelete, setChurchToDelete] = useState<ChurchItem | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
   useEffect(() => {
     if (!authLoading && user && user.role !== "SUPER_ADMIN") {
       toast.error("Access denied: Church directory is restricted to Platform Super Administrators.")
@@ -113,6 +143,60 @@ export default function ChurchesAdminPage() {
       toast.error(error.message || "Failed to load churches")
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleCreateChurch = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      setIsSubmittingAdd(true)
+      const res = await apiFetch("/churches/register", {
+        method: "POST",
+        body: JSON.stringify(addFormData),
+      })
+      if (res?.success) {
+        toast.success(`Assembly "${addFormData.churchName}" registered successfully`)
+        setIsAddOpen(false)
+        setAddFormData({
+          churchName: "",
+          city: "",
+          country: "",
+          address: "",
+          adminName: "",
+          email: "",
+          password: "",
+          phone: "",
+          sunday_service_time: "10:00 AM – 12:30 PM",
+        })
+        fetchChurches()
+      } else {
+        toast.error(res?.message || "Failed to register church")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to register church")
+    } finally {
+      setIsSubmittingAdd(false)
+    }
+  }
+
+  const handleDeleteChurch = async () => {
+    if (!churchToDelete) return
+    try {
+      setIsDeleting(true)
+      const res = await apiFetch(`/churches/${churchToDelete._id}`, {
+        method: "DELETE",
+      })
+      if (res?.success) {
+        toast.success(`Assembly "${churchToDelete.name}" deleted successfully`)
+        setChurchToDelete(null)
+        fetchChurches()
+      } else {
+        toast.error(res?.message || "Failed to delete assembly")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete assembly")
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -151,6 +235,14 @@ export default function ChurchesAdminPage() {
             Click on any church to visit and manage its Dashboard, Sermons, Gives, Events, Devotionals, and content.
           </p>
         </div>
+
+        <Button
+          onClick={() => setIsAddOpen(true)}
+          className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white shadow-xs"
+        >
+          <Plus className="size-4" />
+          <span>Register New Assembly</span>
+        </Button>
       </div>
 
       {/* Active Impersonation Banner if a church is currently selected */}
@@ -378,6 +470,19 @@ export default function ChurchesAdminPage() {
                                     <span>{action.label}</span>
                                   </DropdownMenuItem>
                                 ))}
+
+                                {!church.isDefault && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-destructive focus:text-destructive flex items-center gap-2 text-xs cursor-pointer py-1.5"
+                                      onClick={() => setChurchToDelete(church)}
+                                    >
+                                      <Trash2 className="size-3.5" />
+                                      <span>Delete Assembly</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </div>
@@ -391,6 +496,162 @@ export default function ChurchesAdminPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Register New Church Dialog */}
+      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Building2 className="size-5 text-primary" /> Register New Church Assembly
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Create a new church on the platform along with its primary church administrator credential.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateChurch} className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Church Name *</Label>
+              <Input
+                value={addFormData.churchName}
+                onChange={e => setAddFormData({ ...addFormData, churchName: e.target.value })}
+                placeholder="e.g. Grace Fellowship"
+                required
+                className="text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">City</Label>
+                <Input
+                  value={addFormData.city}
+                  onChange={e => setAddFormData({ ...addFormData, city: e.target.value })}
+                  placeholder="e.g. Ouagadougou"
+                  className="text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Country</Label>
+                <Input
+                  value={addFormData.country}
+                  onChange={e => setAddFormData({ ...addFormData, country: e.target.value })}
+                  placeholder="e.g. Burkina Faso"
+                  className="text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Address</Label>
+              <Input
+                value={addFormData.address}
+                onChange={e => setAddFormData({ ...addFormData, address: e.target.value })}
+                placeholder="e.g. 123 Kingdom Avenue"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Sunday Service Time</Label>
+              <Input
+                value={addFormData.sunday_service_time}
+                onChange={e => setAddFormData({ ...addFormData, sunday_service_time: e.target.value })}
+                placeholder="e.g. 10:00 AM – 12:30 PM"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="border-t pt-3 mt-3">
+              <h4 className="text-xs font-semibold text-slate-900 dark:text-slate-100 mb-2">
+                Church Administrator Account
+              </h4>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Administrator Full Name *</Label>
+                  <Input
+                    value={addFormData.adminName}
+                    onChange={e => setAddFormData({ ...addFormData, adminName: e.target.value })}
+                    placeholder="e.g. Pastor John Doe"
+                    required
+                    className="text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Admin Email *</Label>
+                    <Input
+                      type="email"
+                      value={addFormData.email}
+                      onChange={e => setAddFormData({ ...addFormData, email: e.target.value })}
+                      placeholder="admin@church.org"
+                      required
+                      className="text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Temporary Password *</Label>
+                    <Input
+                      type="password"
+                      value={addFormData.password}
+                      onChange={e => setAddFormData({ ...addFormData, password: e.target.value })}
+                      placeholder="Min 8 characters"
+                      required
+                      minLength={8}
+                      className="text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Contact Phone</Label>
+                  <Input
+                    value={addFormData.phone}
+                    onChange={e => setAddFormData({ ...addFormData, phone: e.target.value })}
+                    placeholder="e.g. +226 70 12 34 56"
+                    className="text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter className="pt-3">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsAddOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={isSubmittingAdd}>
+                {isSubmittingAdd ? "Registering Assembly..." : "Register Church"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Church Confirmation Dialog */}
+      <Dialog open={!!churchToDelete} onOpenChange={open => !open && setChurchToDelete(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="size-5" /> Delete Assembly
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Are you sure you want to delete &quot;{churchToDelete?.name}&quot;? All associated church settings, sermons, events, and records will be affected. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="pt-2">
+            <Button variant="outline" size="sm" onClick={() => setChurchToDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" size="sm" disabled={isDeleting} onClick={handleDeleteChurch}>
+              {isDeleting ? "Deleting Assembly..." : "Permanently Delete Assembly"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
