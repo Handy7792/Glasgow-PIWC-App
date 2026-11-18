@@ -1,0 +1,14 @@
+{
+  "name": "@church/flutter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Church Mobile Application (Flutter)",
+  "scripts": {
+    "dev": "flutter run",
+    "build": "flutter build apk --release",
+    "build:ios": "flutter build ipa --release",
+    "lint": "flutter analyze",
+    "test": "flutter test",
+    "clean": "flutter clean"
+  }
+}
