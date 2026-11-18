@@ -12,9 +12,9 @@ export default function SermonRedirectPage() {
     // Basic redirect logic to open app via custom URL scheme or fallback to stores
     const customScheme = `churchapp://sermons/${id}`;
     
-    // Replace these with your actual App Store / Play Store links
-    const appStoreUrl = "https://apps.apple.com/app/idYOUR_APP_ID";
-    const playStoreUrl = "https://play.google.com/store/apps/details?id=com.yourchurch.app";
+    // App Store / Play Store links
+    const appStoreUrl = "https://apps.apple.com/us/app/cop-uk-piwc-stoneyburn/id6790023737";
+    const playStoreUrl = "https://play.google.com/store/apps/details?id=com.piwc.stoneyburn&pcampaignid=web_share";
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     const isAndroid = /android/i.test(navigator.userAgent);
@@ -54,13 +54,17 @@ export default function SermonRedirectPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a 
-              href="https://apps.apple.com/app/idYOUR_APP_ID"
+              href="https://apps.apple.com/us/app/cop-uk-piwc-stoneyburn/id6790023737"
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-6 py-3 bg-black text-white rounded-lg font-semibold hover:bg-gray-800 transition-colors"
             >
               App Store
             </a>
             <a 
-              href="https://play.google.com/store/apps/details?id=com.yourchurch.app"
+              href="https://play.google.com/store/apps/details?id=com.piwc.stoneyburn&pcampaignid=web_share"
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors"
             >
               Play Store

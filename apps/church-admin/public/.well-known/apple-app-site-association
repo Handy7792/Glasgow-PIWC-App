@@ -3,8 +3,10 @@
     "apps": [],
     "details": [
       {
-        "appID": "YOUR_TEAM_ID.com.yourchurch.app",
-        "paths": ["/share/sermons/*"]
+        "appID": "YOUR_TEAM_ID.com.piwc.stoneyburn",
+        "paths": [
+          "/share/sermons/*"
+        ]
       }
     ]
   }

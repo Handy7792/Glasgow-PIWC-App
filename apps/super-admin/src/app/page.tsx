@@ -372,7 +372,9 @@ export default function LandingPage() {
           <div className="flex flex-wrap justify-center gap-4 mt-8">
             {/* Google Play Button */}
             <a
-              href="#playstore"
+              href="https://play.google.com/store/apps/details?id=com.piwc.stoneyburn&pcampaignid=web_share"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-white text-slate-900 hover:bg-slate-100 font-semibold px-6 py-3 rounded-xl shadow-lg transition-transform hover:-translate-y-0.5"
             >
               <GooglePlayIcon className="size-6 shrink-0" />
@@ -384,7 +386,9 @@ export default function LandingPage() {
 
             {/* Apple App Store Button */}
             <a
-              href="#appstore"
+              href="https://apps.apple.com/us/app/cop-uk-piwc-stoneyburn/id6790023737"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-3 bg-white text-slate-900 hover:bg-slate-100 font-semibold px-6 py-3 rounded-xl shadow-lg transition-transform hover:-translate-y-0.5"
             >
               <AppleIcon className="size-6 shrink-0 text-slate-900" />
