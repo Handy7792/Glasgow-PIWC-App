@@ -1,4 +1,5 @@
 import dns from 'dns';
+import os from 'os';
 import mongoose from 'mongoose';
 import { Server as IOServer } from 'socket.io';
 import { Server as HttpServer } from 'http';
@@ -51,8 +52,21 @@ async function main() {
       typeof config.port === 'number' ? config.port : Number(config.port);
     const host = '0.0.0.0';
 
+    const networkInterfaces = os.networkInterfaces();
+    let lanIp = 'localhost';
+    for (const name of Object.keys(networkInterfaces)) {
+      for (const net of networkInterfaces[name] || []) {
+        if (net.family === 'IPv4' && !net.internal) {
+          lanIp = net.address;
+          break;
+        }
+      }
+    }
+
     server = app.listen(port, host, () => {
-      console.log(`Server is running at http://${host}:${port}`);
+      console.log(`Server is running at:`);
+      console.log(`  - Local:   http://localhost:${port}`);
+      console.log(`  - Network: http://${lanIp}:${port}`);
     });
 
     //socket
