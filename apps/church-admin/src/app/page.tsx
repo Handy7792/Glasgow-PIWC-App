@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Iphone } from "@/components/ui/iphone"
+import { GooglePlayIcon, AppleIcon } from "@church/ui"
 import {
-  Smartphone,
   Download,
   Mic,
   BookOpen,
@@ -375,7 +375,7 @@ export default function LandingPage() {
               href="#playstore"
               className="inline-flex items-center gap-3 bg-white text-slate-900 hover:bg-slate-100 font-semibold px-6 py-3 rounded-xl shadow-lg transition-transform hover:-translate-y-0.5"
             >
-              <Smartphone className="size-6 text-blue-600" />
+              <GooglePlayIcon className="size-6 shrink-0" />
               <div className="text-left">
                 <div className="text-[10px] uppercase tracking-wider text-slate-500 leading-none">Get it on</div>
                 <div className="text-sm font-bold">Google Play Store</div>
@@ -387,7 +387,7 @@ export default function LandingPage() {
               href="#appstore"
               className="inline-flex items-center gap-3 bg-white text-slate-900 hover:bg-slate-100 font-semibold px-6 py-3 rounded-xl shadow-lg transition-transform hover:-translate-y-0.5"
             >
-              <Smartphone className="size-6 text-slate-900" />
+              <AppleIcon className="size-6 shrink-0 text-slate-900" />
               <div className="text-left">
                 <div className="text-[10px] uppercase tracking-wider text-slate-500 leading-none">Download on the</div>
                 <div className="text-sm font-bold">Apple App Store</div>
