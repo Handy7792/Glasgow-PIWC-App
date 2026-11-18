@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../config/routes/app_pages.dart';
 import 'package:handy/config/themes/app_theme.dart';
+import '../../../core/services/church_service.dart';
 import '../controllers/devotionals_controller.dart';
 import '../../../core/widgets/shimmers/shimmer_helper.dart';
 
@@ -50,7 +51,9 @@ class DevotionalsView extends GetView<DevotionalsController> {
             ),
             SizedBox(height: 4.h),
             Text(
-              'PIWC Stoneyburn',
+              Get.isRegistered<ChurchService>()
+                  ? Get.find<ChurchService>().activeChurchName
+                  : 'Church Assembly',
               style: TextStyle(
                 color: AppTheme.warningColor,
                 fontSize: 14.sp,

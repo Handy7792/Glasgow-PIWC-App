@@ -135,6 +135,27 @@ const getDashboard = async (churchId?: string) => {
 
   const churchFilter = churchId ? { church: churchId } : {};
 
+  const getScopedRsvps = async () => {
+    if (!churchId) return EventRSVP.countDocuments();
+    const churchEvents = await Event.find({ church: churchId }).select('_id').lean();
+    if (churchEvents.length === 0) return 0;
+    return EventRSVP.countDocuments({ eventId: { $in: churchEvents.map((e) => e._id) } });
+  };
+
+  const getScopedDevotionalReads = async () => {
+    if (!churchId) return DevotionalRead.countDocuments();
+    const churchDevotionals = await Devotional.find({ church: churchId }).select('_id').lean();
+    if (churchDevotionals.length === 0) return 0;
+    return DevotionalRead.countDocuments({ devotionalId: { $in: churchDevotionals.map((d) => d._id) } });
+  };
+
+  const getScopedPrays = async () => {
+    if (!churchId) return PrayerInteraction.countDocuments();
+    const churchPrayers = await PrayerRequest.find({ church: churchId }).select('_id').lean();
+    if (churchPrayers.length === 0) return 0;
+    return PrayerInteraction.countDocuments({ prayer_request_id: { $in: churchPrayers.map((p) => p._id) } });
+  };
+
   const [
     totalUsers,
     newUsersThisMonth,
@@ -158,12 +179,12 @@ const getDashboard = async (churchId?: string) => {
     Sermon.countDocuments(churchFilter),
     Event.countDocuments({ isDraft: false, ...churchFilter }),
     Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false, ...churchFilter }),
-    EventRSVP.countDocuments(),
+    getScopedRsvps(),
     Devotional.countDocuments({ isDraft: false, ...churchFilter }),
-    DevotionalRead.countDocuments(),
+    getScopedDevotionalReads(),
     PrayerRequest.countDocuments(churchFilter),
     PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
-    PrayerInteraction.countDocuments(),
+    getScopedPrays(),
     CommunityGroup.countDocuments(churchFilter),
     CommunityGroup.countDocuments({ isActive: true, ...churchFilter }),
     GivingTransaction.find({ createdAt: { $gte: startOfYear }, status: 'completed', ...churchFilter }).lean(),
@@ -183,7 +204,7 @@ const getDashboard = async (churchId?: string) => {
     const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
     
     registrationChartPromises.push(
-      User.countDocuments({ role: USER_ROLES.USER, createdAt: { $gte: dayStart, $lte: dayEnd } }).then(count => ({
+      User.countDocuments({ role: USER_ROLES.USER, createdAt: { $gte: dayStart, $lte: dayEnd }, ...churchFilter }).then(count => ({
         date: dayStart.toISOString().split('T')[0],
         count,
       }))

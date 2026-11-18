@@ -167,8 +167,9 @@ const getEvents = async (
   };
 };
 
-const getLatestEvents = async (limit: number = 3, currentUserId?: string) => {
-  const churchInfo = await ChurchInfo.findOne().lean();
+const getLatestEvents = async (limit: number = 3, currentUserId?: string, churchId?: any) => {
+  const churchFilter = churchId ? { church: churchId } : {};
+  const churchInfo = await ChurchInfo.findOne(churchFilter).lean();
   const tz = churchInfo?.timezone || 'UTC';
   
   const now = new Date();
@@ -180,7 +181,7 @@ const getLatestEvents = async (limit: number = 3, currentUserId?: string) => {
   const d = parseInt(extract('day'));
   const startOfToday = new Date(Date.UTC(y, m, d));
 
-  const events = await Event.find({ isDraft: false, date: { $gte: startOfToday } })
+  const events = await Event.find({ isDraft: false, date: { $gte: startOfToday }, ...churchFilter })
     .populate('categoryId')
     .sort({ date: 1 })
     .limit(limit)
@@ -247,13 +248,25 @@ const deleteEvent = async (id: string) => {
 };
 
 // Categories
-const getCategories = async () => {
+const getCategories = async (churchId?: any) => {
   const result = await EventCategory.aggregate([
+    ...(churchId ? [{ $match: { $or: [{ church: new Types.ObjectId(churchId) }, { church: null }, { church: { $exists: false } }] } }] : []),
     {
       $lookup: {
         from: 'events',
-        localField: '_id',
-        foreignField: 'categoryId',
+        let: { catId: '$_id' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$categoryId', '$$catId'] },
+                  ...(churchId ? [{ $eq: ['$church', new Types.ObjectId(churchId)] }] : [])
+                ]
+              }
+            }
+          }
+        ],
         as: 'eventsData'
       }
     },
@@ -324,11 +337,10 @@ const getStats = async (churchId?: any) => {
   const startOfToday = new Date(Date.UTC(y, m, d));
   const nextWeek = new Date(startOfToday.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-  const [totalUpcoming, totalPast, upcomingThisWeek, totalRsvps, eventsWithRsvps, allCategories] = await Promise.all([
+  const [totalUpcoming, totalPast, upcomingThisWeek, eventsWithRsvps, allCategories] = await Promise.all([
     Event.countDocuments({ date: { $gte: startOfToday }, isDraft: false, ...churchFilter }),
     Event.countDocuments({ date: { $lt: startOfToday }, isDraft: false, ...churchFilter }),
     Event.countDocuments({ date: { $gte: startOfToday, $lt: nextWeek }, isDraft: false, ...churchFilter }),
-    EventRSVP.countDocuments(),
     Event.aggregate([
       ...(churchId ? [{ $match: { church: new Types.ObjectId(churchId) } }] : []),
       {
@@ -350,6 +362,8 @@ const getStats = async (churchId?: any) => {
     ]),
     EventCategory.find(churchFilter).lean()
   ]);
+
+  const totalRsvps = eventsWithRsvps.reduce((sum, e) => sum + (e.rsvpCount || 0), 0);
 
   const avgAttendance = eventsWithRsvps.length > 0 ? Math.round(totalRsvps / eventsWithRsvps.length) : 0;
   const mostAttendedEvent = eventsWithRsvps.length > 0 ? eventsWithRsvps[0].title : "N/A";

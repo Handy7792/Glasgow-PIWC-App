@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:handy/config/themes/app_theme.dart';
+import '../../../core/services/church_service.dart';
 
 class SearchView extends GetView<SearchController> {
   const SearchView({super.key});
@@ -40,7 +41,9 @@ class SearchView extends GetView<SearchController> {
               ),
             ),
             Text(
-              'PIWC Stoneyburn',
+              Get.isRegistered<ChurchService>()
+                  ? Get.find<ChurchService>().activeChurchName
+                  : 'Church Assembly',
               style: TextStyle(
                 color: AppTheme.warningColor,
                 fontSize: 14.sp,

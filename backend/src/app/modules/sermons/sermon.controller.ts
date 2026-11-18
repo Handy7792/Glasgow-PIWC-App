@@ -5,6 +5,8 @@ import pick from '../../../shared/pick';
 import sendResponse from '../../../shared/sendResponse';
 import { SermonService } from './sermon.service';
 
+import { USER_ROLES } from '../../../enums/user';
+
 const createSermon = catchAsync(async (req: Request, res: Response) => {
   if (req.churchId && !req.body.church) {
     req.body.church = req.churchId;
@@ -74,7 +76,8 @@ const deleteSermon = catchAsync(async (req: Request, res: Response) => {
 
 const getLatestSermons = catchAsync(async (req: Request, res: Response) => {
   const limit = req.query.limit ? Number(req.query.limit) : 3;
-  const result = await SermonService.getLatestSermons(limit);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await SermonService.getLatestSermons(limit, churchId);
   
   sendResponse(res, {
     statusCode: StatusCodes.OK,

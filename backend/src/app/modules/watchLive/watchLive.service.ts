@@ -53,7 +53,7 @@ const getPlatforms = async (churchId?: any) => {
 
 const addPlatform = async (payload: Partial<IWatchLivePlatform>) => {
   payload.isYoutube = false; // ensure manual platforms aren't marked as YouTube
-  const maxOrder = await WatchLivePlatform.findOne().sort('-sortOrder');
+  const maxOrder = await WatchLivePlatform.findOne(payload.church ? { church: payload.church } : {}).sort('-sortOrder');
   payload.sortOrder = maxOrder ? maxOrder.sortOrder + 1 : 1;
   return await WatchLivePlatform.create(payload);
 };
@@ -86,21 +86,15 @@ const reorderPlatforms = async (items: { id: string; sortOrder: number }[]) => {
 
 // --- YouTube API Integration ---
 
-const getYouTubeApiKey = async (): Promise<string> => {
-  const settings = await getSettings();
-  const key = settings.youtubeApiKey || process.env.YOUTUBE_API_KEY;
-  if (!key) {
-    throw new Error('YouTube API key is not configured');
-  }
-  return key;
+const getYouTubeApiKey = async (churchId?: any): Promise<string | null> => {
+  const settings = await getSettings(churchId);
+  const key = settings?.youtubeApiKey || process.env.YOUTUBE_API_KEY;
+  return key || null;
 };
 
-const getYouTubeChannelId = async (): Promise<string> => {
-  const settings = await getSettings();
-  if (!settings.youtubeChannelId) {
-    throw new Error('YouTube Channel ID is not configured');
-  }
-  return settings.youtubeChannelId;
+const getYouTubeChannelId = async (churchId?: any): Promise<string | null> => {
+  const settings = await getSettings(churchId);
+  return settings?.youtubeChannelId || null;
 };
 
 const parseISO8601Duration = (duration: string): string => {
@@ -120,14 +114,26 @@ const parseISO8601Duration = (duration: string): string => {
   return `${seconds} sec`;
 };
 
-const getYoutubeStatus = async (): Promise<IYouTubeStatusResponse> => {
-  const cacheKey = 'youtube_status';
+const getYoutubeStatus = async (churchId?: any): Promise<IYouTubeStatusResponse> => {
+  const cacheKey = `youtube_status_${churchId || 'default'}`;
   const cached = youtubeCache.get<IYouTubeStatusResponse>(cacheKey);
   if (cached) return cached;
 
+  const emptyResponse: IYouTubeStatusResponse = {
+    isLive: false,
+    liveStream: null,
+    upcomingStream: null,
+  };
+
   try {
-    const apiKey = await getYouTubeApiKey();
-    const channelId = await getYouTubeChannelId();
+    const channelId = await getYouTubeChannelId(churchId);
+    if (!channelId) {
+      return emptyResponse;
+    }
+    const apiKey = await getYouTubeApiKey(churchId);
+    if (!apiKey) {
+      return emptyResponse;
+    }
 
     // Fetch both live and upcoming streams concurrently
     const [liveRes, upcomingRes] = await Promise.all([
@@ -185,18 +191,24 @@ const getYoutubeStatus = async (): Promise<IYouTubeStatusResponse> => {
     return response;
   } catch (error) {
     console.error('YouTube API Error:', error);
-    return { isLive: false, liveStream: null, upcomingStream: null }; // Silent fail to not break app
+    return emptyResponse;
   }
 };
 
-const getRecentVideos = async (limit: number = 10): Promise<IYouTubeRecentVideo[]> => {
-  const cacheKey = `youtube_recent_${limit}`;
+const getRecentVideos = async (limit: number = 10, churchId?: any): Promise<IYouTubeRecentVideo[]> => {
+  const cacheKey = `youtube_recent_${churchId || 'default'}_${limit}`;
   const cached = youtubeCache.get<IYouTubeRecentVideo[]>(cacheKey);
   if (cached) return cached;
 
   try {
-    const apiKey = await getYouTubeApiKey();
-    const channelId = await getYouTubeChannelId();
+    const channelId = await getYouTubeChannelId(churchId);
+    if (!channelId) {
+      return [];
+    }
+    const apiKey = await getYouTubeApiKey(churchId);
+    if (!apiKey) {
+      return [];
+    }
 
     // Get recent videos
     const searchRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=${limit}&key=${apiKey}`);
@@ -242,14 +254,20 @@ const getRecentVideos = async (limit: number = 10): Promise<IYouTubeRecentVideo[
   }
 };
 
-const getChannelInfo = async (): Promise<IYouTubeChannelInfo | null> => {
-  const cacheKey = 'youtube_channel';
+const getChannelInfo = async (churchId?: any): Promise<IYouTubeChannelInfo | null> => {
+  const cacheKey = `youtube_channel_${churchId || 'default'}`;
   const cached = youtubeCache.get<IYouTubeChannelInfo>(cacheKey);
   if (cached) return cached;
 
   try {
-    const apiKey = await getYouTubeApiKey();
-    const channelId = await getYouTubeChannelId();
+    const channelId = await getYouTubeChannelId(churchId);
+    if (!channelId) {
+      return null;
+    }
+    const apiKey = await getYouTubeApiKey(churchId);
+    if (!apiKey) {
+      return null;
+    }
 
     const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`);
     const data = await res.json();

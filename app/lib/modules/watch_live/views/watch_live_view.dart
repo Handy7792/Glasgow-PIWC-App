@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:handy/core/utils/helpers.dart';
+import '../../../core/services/church_service.dart';
 import '../controllers/watch_live_controller.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 import '../../../core/widgets/shimmers/shimmer_helper.dart';
@@ -36,7 +37,9 @@ class WatchLiveView extends GetView<WatchLiveController> {
               ),
             ),
             Text(
-              'PIWC Stoneyburn',
+              Get.isRegistered<ChurchService>()
+                  ? Get.find<ChurchService>().activeChurchName
+                  : 'Church Assembly',
               style: TextStyle(
                 color: AppTheme.warningColor,
                 fontSize: 14.sp,
@@ -252,7 +255,9 @@ class WatchLiveView extends GetView<WatchLiveController> {
                               ),
                               SizedBox(height: 6.h),
                               Text(
-                                "PIWC Stoneyburn",
+                                Get.isRegistered<ChurchService>()
+                                    ? Get.find<ChurchService>().activeChurchName
+                                    : "Church Assembly",
                                 style: TextStyle(
                                   color: AppTheme.white.withValues(alpha: 0.7),
                                   fontSize: 14.sp,
@@ -556,7 +561,9 @@ class WatchLiveView extends GetView<WatchLiveController> {
 
                             return _buildRecentServiceCard(
                               title: video.title ?? '',
-                              speaker: 'PIWC Stoneyburn',
+                              speaker: Get.isRegistered<ChurchService>()
+                                  ? Get.find<ChurchService>().activeChurchName
+                                  : 'Church Assembly',
                               time: '${video.duration} · ${video.publishedAt}',
                               thumbnailUrl: video.thumbnailUrl,
                               isSelected: isSelected,

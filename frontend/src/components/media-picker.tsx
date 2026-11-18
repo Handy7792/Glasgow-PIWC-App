@@ -147,7 +147,7 @@ export function MediaPicker({ open, onOpenChange, onSelect, allowedTypes = ["ima
                       }}
                     >
                       {item.type === "image" ? (
-                        <img src={getMediaUrl(item.url)} alt={item.filename} className="object-cover w-full h-full" />
+                        <img src={getMediaUrl(item.url)} alt={item.filename} loading="lazy" decoding="async" className="object-cover w-full h-full" />
                       ) : item.type === "video" ? (
                         <video src={getMediaUrl(item.url)} className="object-contain w-full h-full bg-black" />
                       ) : (

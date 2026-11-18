@@ -71,7 +71,7 @@ class NotificationView extends GetView<NotificationController> {
                                       ),
                                       SizedBox(height: 4.h),
                                       Text(
-                                        'Tap to enable and stay connected with PIWC Stoneyburn',
+                                        'Tap to enable and stay connected with your church family',
                                         style: TextStyle(
                                           color: AppTheme.white,
                                           fontSize: 13.sp,

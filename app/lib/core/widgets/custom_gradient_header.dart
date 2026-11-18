@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:handy/config/themes/app_theme.dart';
+import 'package:handy/core/services/church_service.dart';
 
 class CustomGradientHeader extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final bool showBackButton;
   final Widget? trailingWidget;
   final double? titleFontSize;
@@ -15,7 +16,7 @@ class CustomGradientHeader extends StatelessWidget {
   const CustomGradientHeader({
     super.key,
     required this.title,
-    this.subtitle = 'PIWC Stoneyburn',
+    this.subtitle,
     this.showBackButton = false,
     this.trailingWidget,
     this.titleFontSize,
@@ -25,6 +26,14 @@ class CustomGradientHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String effectiveSubtitle = subtitle ?? '';
+    if (effectiveSubtitle.isEmpty || effectiveSubtitle == 'PIWC Stoneyburn') {
+      if (Get.isRegistered<ChurchService>()) {
+        effectiveSubtitle = Get.find<ChurchService>().activeChurchName;
+      } else {
+        effectiveSubtitle = 'Church Assembly';
+      }
+    }
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.of(context).padding.top + 16.h,
@@ -75,7 +84,7 @@ class CustomGradientHeader extends StatelessWidget {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        subtitle,
+                        effectiveSubtitle,
                         style: TextStyle(
                           color: AppTheme.warningColor,
                           fontSize:

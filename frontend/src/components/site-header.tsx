@@ -63,8 +63,8 @@ export function SiteHeader() {
           setSelectedTz(res.data.timezone)
         }
       }
-    } catch (err) {
-      console.error('Failed to fetch server time')
+    } catch {
+      // Fallback gracefully to device clock during cold startup; will sync on next interval
     }
     setTime(new Date(Date.now() + offsetRef.current))
   }

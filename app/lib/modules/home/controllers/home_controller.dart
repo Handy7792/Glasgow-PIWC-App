@@ -6,6 +6,7 @@ import 'package:handy/core/services/storage_service.dart';
 
 import 'package:handy/core/services/api_client.dart';
 import 'package:handy/core/services/auth_service.dart';
+import 'package:handy/core/services/church_service.dart';
 import 'package:handy/core/utils/helpers.dart';
 import 'package:handy/config/constants/api_constants.dart';
 
@@ -58,6 +59,14 @@ class HomeController extends GetxController {
     if (Get.find<AuthService>().isLoggedIn.value) {
       fetchDevotionalSummary();
     }
+
+    try {
+      if (Get.isRegistered<ChurchService>()) {
+        ever(Get.find<ChurchService>().activeChurchRx, (_) {
+          refreshHome();
+        });
+      }
+    } catch (_) {}
   }
 
   Future<void> fetchDevotionalSummary() async {

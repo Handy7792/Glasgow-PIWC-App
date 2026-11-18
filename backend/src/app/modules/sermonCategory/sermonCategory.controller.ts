@@ -3,8 +3,12 @@ import { StatusCodes } from 'http-status-codes';
 import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { SermonCategoryService } from './sermonCategory.service';
+import { USER_ROLES } from '../../../enums/user';
 
 const createSermonCategory = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await SermonCategoryService.createSermonCategory(req.body);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -15,7 +19,8 @@ const createSermonCategory = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getAllSermonCategory = catchAsync(async (req: Request, res: Response) => {
-  const result = await SermonCategoryService.getAllSermonCategory();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await SermonCategoryService.getAllSermonCategory(churchId);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,

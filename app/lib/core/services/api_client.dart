@@ -119,6 +119,32 @@ class ApiClient extends GetxService {
 
     // 1️⃣ Connection Error
     if (e.type == DioExceptionType.connectionError) {
+      // Automatic fallback between localhost (USB adb reverse) and LAN IP (10.10.26.177 Wi-Fi)
+      final currentBaseUrl = _dio.options.baseUrl;
+      final uriStr = e.requestOptions.uri.toString();
+
+      String? altBaseUrl;
+      if (currentBaseUrl.contains('localhost:5000') || uriStr.contains('localhost:5000')) {
+        altBaseUrl = 'http://10.10.26.177:5000/api/v1';
+      } else if (currentBaseUrl.contains('10.10.26.177:5000') || uriStr.contains('10.10.26.177:5000')) {
+        altBaseUrl = 'http://localhost:5000/api/v1';
+      }
+
+      if (altBaseUrl != null && !e.requestOptions.extra.containsKey('retried_fallback')) {
+        try {
+          _dio.options.baseUrl = altBaseUrl;
+          final options = e.requestOptions;
+          options.extra['retried_fallback'] = true;
+          if (options.path.startsWith('http://localhost:5000/api/v1')) {
+            options.path = options.path.replaceAll('http://localhost:5000/api/v1', altBaseUrl);
+          } else if (options.path.startsWith('http://10.10.26.177:5000/api/v1')) {
+            options.path = options.path.replaceAll('http://10.10.26.177:5000/api/v1', altBaseUrl);
+          }
+          final retryResponse = await _retryRequest(options);
+          return handler.resolve(retryResponse);
+        } catch (_) {}
+      }
+
       final hasInternet = await InternetConnection().hasInternetAccess;
 
       if (hasInternet) {

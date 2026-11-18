@@ -207,10 +207,18 @@ const deleteRequest = async (id: string, user?: JwtPayload, deviceFingerprint?: 
 
 const getStats = async (churchId?: any) => {
   const churchFilter = churchId ? { church: churchId } : {};
+
+  const getScopedPrays = async () => {
+    if (!churchId) return PrayerInteraction.countDocuments();
+    const churchPrayers = await PrayerRequest.find({ church: churchId }).select('_id').lean();
+    if (churchPrayers.length === 0) return 0;
+    return PrayerInteraction.countDocuments({ prayer_request_id: { $in: churchPrayers.map((p) => p._id) } });
+  };
+
   const [totalRequests, activeRequests, totalPrays] = await Promise.all([
     PrayerRequest.countDocuments(churchFilter),
     PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
-    PrayerInteraction.countDocuments(),
+    getScopedPrays(),
   ]);
 
   return {

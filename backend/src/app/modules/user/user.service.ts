@@ -8,6 +8,7 @@ import ApiError from '../../../errors/ApiError';
 import { jwtHelper } from '../../../helpers/jwtHelper';
 import unlinkFile from '../../../shared/unlinkFile';
 import { GivingService } from '../giving/giving.service';
+import { Church } from '../church/church.model';
 import { IUser } from './user.interface';
 import { User } from './user.model';
 
@@ -178,9 +179,67 @@ const updateProfileToDB = async (
   return updateDoc;
 };
 
-const getAllUsersFromDB = async (): Promise<IUser[]> => {
-  const users = await User.find({ role: USER_ROLES.USER }).sort({ createdAt: -1 });
-  return users;
+const getAllUsersFromDB = async (role?: string): Promise<IUser[]> => {
+  const query: any = {};
+  if (role) {
+    if (role === 'SUPER_ADMIN') {
+      query.role = { $in: [USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN] };
+    } else if (role === 'CHURCH_ADMIN') {
+      query.role = USER_ROLES.CHURCH_ADMIN;
+    } else if (role === 'USER') {
+      query.role = USER_ROLES.USER;
+    } else {
+      query.role = role;
+    }
+  } else {
+    // Exclude guests by default
+    query.role = { $ne: USER_ROLES.GUEST };
+  }
+
+  const users = await User.find(query)
+    .populate('church', 'name slug logo_url city country')
+    .sort({ createdAt: -1 })
+    .select('-password')
+    .lean();
+
+  // For any CHURCH_ADMIN whose user.church was not populated, lookup the Church referencing this admin
+  const churchAdminsWithoutChurch = users.filter(
+    (u) => u.role === USER_ROLES.CHURCH_ADMIN && !u.church
+  );
+  if (churchAdminsWithoutChurch.length > 0) {
+    const adminIds = churchAdminsWithoutChurch.map((u) => u._id);
+    const churches = await Church.find({ admin_user: { $in: adminIds } })
+      .select('name slug logo_url city country admin_user')
+      .lean();
+
+    const churchByAdminId = new Map(
+      churches.map((c) => [c.admin_user?.toString(), c])
+    );
+
+    for (const u of churchAdminsWithoutChurch) {
+      const c = churchByAdminId.get(u._id.toString());
+      if (c) {
+        (u as any).church = c;
+      }
+    }
+  }
+
+  return users as unknown as IUser[];
+};
+
+const deleteUserBySuperAdminFromDB = async (id: string, currentUser: JwtPayload) => {
+  const target = await User.findById(id);
+  if (!target) {
+    throw new ApiError(StatusCodes.NOT_FOUND, 'User not found');
+  }
+  if (target._id.toString() === currentUser.id) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, 'You cannot delete your own account from here');
+  }
+  if (target.role === USER_ROLES.SUPER_ADMIN && target.email === config.super_admin.email) {
+    throw new ApiError(StatusCodes.FORBIDDEN, 'Cannot delete root super admin account');
+  }
+  const deleted = await User.findByIdAndDelete(id);
+  return deleted;
 };
 
 const toggleFavoriteSermonToDB = async (user: JwtPayload, sermonId: string) => {
@@ -240,4 +299,5 @@ export const UserService = {
   getUserGivingSummaryFromDB,
   getUserGivingHistoryFromDB,
   deleteAccountFromDB,
+  deleteUserBySuperAdminFromDB,
 };

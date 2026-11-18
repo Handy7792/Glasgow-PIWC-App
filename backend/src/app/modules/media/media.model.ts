@@ -2,6 +2,7 @@ import { Schema, model } from 'mongoose';
 
 const mediaSchema = new Schema(
   {
+    church: { type: Schema.Types.ObjectId, ref: 'Church', index: true },
     filename: { type: String, required: true },
     url: { type: String, required: true },
     type: { type: String, enum: ['image'], required: true },

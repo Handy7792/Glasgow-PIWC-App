@@ -64,10 +64,11 @@ const mapDevotional = (d: any) => {
   };
 };
 
-const autoScheduleDevotionals = async () => {
+const autoScheduleDevotionals = async (churchId?: any) => {
   const todayStr = await getEffectiveTodayString();
+  const churchFilter = churchId ? { church: churchId } : {};
   
-  const activeDevotionals = await Devotional.find({ isDraft: false }).lean();
+  const activeDevotionals = await Devotional.find({ isDraft: false, ...churchFilter }).lean();
   if (activeDevotionals.length === 0) return;
 
   const scheduled = activeDevotionals.filter(d => d.assignedDateString && d.assignedDateString >= todayStr);
@@ -105,7 +106,7 @@ const autoScheduleDevotionals = async () => {
 };
 
 const getDevotionals = async (page: number = 1, limit: number = 20, includeDrafts: boolean = false, userId?: string, churchId?: any) => {
-  await autoScheduleDevotionals();
+  await autoScheduleDevotionals(churchId);
   const skip = (page - 1) * limit;
 
   let devotionals: any[] = [];
@@ -194,21 +195,23 @@ const getDevotionals = async (page: number = 1, limit: number = 20, includeDraft
   };
 };
 
-const getTodayDevotional = async (userId?: string) => {
-  await autoScheduleDevotionals();
+const getTodayDevotional = async (userId?: string, churchId?: any) => {
+  await autoScheduleDevotionals(churchId);
 
   const todayStr = await getEffectiveTodayString();
+  const churchFilter = churchId ? { church: churchId } : {};
 
   let devotional = await Devotional.findOne({
     isDraft: false,
     assignedDateString: todayStr,
+    ...churchFilter,
   }).lean();
 
   if (!devotional) {
-    devotional = await Devotional.findOne({ isDraft: false }).sort({ assignedDateString: 1 }).lean();
+    devotional = await Devotional.findOne({ isDraft: false, ...churchFilter }).sort({ assignedDateString: 1 }).lean();
   }
 
-  if (!devotional) throw new ApiError(StatusCodes.NOT_FOUND, "No active devotionals found");
+  if (!devotional) throw new ApiError(StatusCodes.NOT_FOUND, "No active devotionals found for this church");
   
   let isRead = false;
   if (userId) {
@@ -286,10 +289,15 @@ const deleteDevotional = async (id: string) => {
 const getStats = async (churchId?: any) => {
   const churchFilter = churchId ? { church: churchId } : {};
   const todayStr = await getEffectiveTodayString();
+
+  const churchDevotionals = await Devotional.find(churchFilter).select('_id').lean();
+  const devotionalIds = churchDevotionals.map((d) => d._id);
+  const readsQuery = churchId ? { devotionalId: { $in: devotionalIds } } : {};
+
   const [totalDevotionals, totalReads, allReads, upcomingScheduled] = await Promise.all([
     Devotional.countDocuments(churchFilter),
-    DevotionalRead.countDocuments(),
-    DevotionalRead.find().populate('devotionalId').lean(),
+    churchId && devotionalIds.length === 0 ? 0 : DevotionalRead.countDocuments(readsQuery),
+    churchId && devotionalIds.length === 0 ? [] : DevotionalRead.find(readsQuery).populate('devotionalId').lean(),
     Devotional.countDocuments({ isDraft: false, assignedDateString: { $gt: todayStr }, ...churchFilter }),
   ]);
 
@@ -313,7 +321,7 @@ const getStats = async (churchId?: any) => {
   });
 
   // Calculate avg reads per day
-  const activeDaysCount = await Devotional.countDocuments({ isDraft: false, assignedDateString: { $ne: null } });
+  const activeDaysCount = await Devotional.countDocuments({ isDraft: false, assignedDateString: { $ne: null }, ...churchFilter });
   const avgReadsPerDay = activeDaysCount > 0 ? Math.round(totalReads / activeDaysCount) : 0;
 
   // Recent 14 days chart data
@@ -328,9 +336,12 @@ const getStats = async (churchId?: any) => {
     const startOfDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
     const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000 - 1);
     
-    const count = await DevotionalRead.countDocuments({
-      readAt: { $gte: startOfDay, $lte: endOfDay }
-    });
+    const count = (churchId && devotionalIds.length === 0)
+      ? 0
+      : await DevotionalRead.countDocuments({
+          readAt: { $gte: startOfDay, $lte: endOfDay },
+          ...(churchId ? { devotionalId: { $in: devotionalIds } } : {}),
+        });
     
     return { date: dateIso, reads: count };
   });

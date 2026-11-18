@@ -26,7 +26,8 @@ const uploadMedia = async (req: Request, res: Response) => {
       else mediaType = 'image';
     }
 
-    const result = await MediaService.uploadMedia(file, mediaType, user?._id);
+    const churchId = req.churchId || (user?.role !== 'SUPER_ADMIN' ? user?.church : undefined);
+    const result = await MediaService.uploadMedia(file, mediaType, user?._id, churchId);
 
     res.status(StatusCodes.OK).json({
       success: true,
@@ -40,13 +41,23 @@ const uploadMedia = async (req: Request, res: Response) => {
 
 const getAllMedia = async (req: Request, res: Response) => {
   try {
-    const { type } = req.query;
-    const result = await MediaService.getAllMedia(type as string);
+    const { type, page, limit, searchTerm } = req.query;
+    const user = (req as any).user;
+    const churchId = req.churchId || (user?.role !== 'SUPER_ADMIN' ? user?.church : undefined);
+
+    const paginationOptions = {
+      page: page ? Number(page) : 1,
+      limit: limit !== undefined ? Number(limit) : 18,
+      searchTerm: searchTerm ? String(searchTerm) : undefined,
+    };
+
+    const result = await MediaService.getAllMedia(type as string, churchId, paginationOptions);
 
     res.status(StatusCodes.OK).json({
       success: true,
       message: 'Media retrieved successfully',
-      data: result,
+      meta: result.meta,
+      data: result.data,
     });
   } catch (error: any) {
     res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ success: false, message: error.message });

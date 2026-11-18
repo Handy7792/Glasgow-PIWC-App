@@ -6,7 +6,8 @@ import { WatchLiveService } from './watchLive.service';
 import { USER_ROLES } from '../../../enums/user';
 
 const getYoutubeStatus = catchAsync(async (req: Request, res: Response) => {
-  const result = await WatchLiveService.getYoutubeStatus();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await WatchLiveService.getYoutubeStatus(churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -16,8 +17,9 @@ const getYoutubeStatus = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getRecentVideos = catchAsync(async (req: Request, res: Response) => {
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   const limit = req.query.limit ? parseInt(req.query.limit as string) : 10;
-  const result = await WatchLiveService.getRecentVideos(limit);
+  const result = await WatchLiveService.getRecentVideos(limit, churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -27,7 +29,8 @@ const getRecentVideos = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getChannelInfo = catchAsync(async (req: Request, res: Response) => {
-  const result = await WatchLiveService.getChannelInfo();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await WatchLiveService.getChannelInfo(churchId);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
@@ -107,7 +110,8 @@ const updateSettings = catchAsync(async (req: Request, res: Response) => {
 });
 
 const addPlatform = catchAsync(async (req: Request, res: Response) => {
-  const result = await WatchLiveService.addPlatform(req.body);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await WatchLiveService.addPlatform({ ...req.body, church: churchId });
   sendResponse(res, {
     statusCode: httpStatus.CREATED,
     success: true,
@@ -148,7 +152,8 @@ const reorderPlatforms = catchAsync(async (req: Request, res: Response) => {
 
 const testYoutubeConnection = catchAsync(async (req: Request, res: Response) => {
   const { youtubeApiKey, youtubeChannelId } = req.body;
-  const settings = await WatchLiveService.getSettings();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const settings = await WatchLiveService.getSettings(churchId);
   
   // Use provided key or existing DB key (if masked key is passed, we use DB key)
   let keyToUse = youtubeApiKey;

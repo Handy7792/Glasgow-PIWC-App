@@ -4,6 +4,8 @@ import '../../../data/models/church_model.dart';
 import '../../../core/services/church_service.dart';
 import '../../../config/routes/app_pages.dart';
 import '../../home/controllers/home_controller.dart';
+import '../../sermons/controllers/sermons_controller.dart';
+import '../../watch_live/controllers/watch_live_controller.dart';
 
 class ChurchPickerController extends GetxController {
   final ChurchService _churchService = Get.find<ChurchService>();
@@ -51,10 +53,20 @@ class ChurchPickerController extends GetxController {
   Future<void> selectChurch(ChurchModel church, {bool isModal = false}) async {
     await _churchService.setActiveChurch(church);
 
-    // If home controller exists, reload content for newly active church
+    // If controllers exist, reload content for newly active church
     if (Get.isRegistered<HomeController>()) {
       try {
         Get.find<HomeController>().refreshHome();
+      } catch (_) {}
+    }
+    if (Get.isRegistered<SermonsController>()) {
+      try {
+        Get.find<SermonsController>().refreshData();
+      } catch (_) {}
+    }
+    if (Get.isRegistered<WatchLiveController>()) {
+      try {
+        Get.find<WatchLiveController>().fetchData();
       } catch (_) {}
     }
 

@@ -10,6 +10,7 @@ import '../../../core/widgets/custom_gradient_appbar.dart';
 import '../../../core/widgets/shimmers/details_shimmer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../config/constants/api_constants.dart';
+import '../../../core/services/church_service.dart';
 import 'package:share_plus/share_plus.dart';
 
 class SermondetailsView extends GetView<SermondetailsController> {
@@ -211,7 +212,10 @@ class SermondetailsView extends GetView<SermondetailsController> {
                 borderRadius: BorderRadius.circular(16.r),
                 onTap: () {
                   final sermonTitle = sermon.title ?? 'Inspiring Sermon';
-                  final speaker = sermon.speaker ?? 'PIWC Stoneyburn';
+                  final currentChurchName = Get.isRegistered<ChurchService>()
+                      ? Get.find<ChurchService>().activeChurchName
+                      : 'Church Assembly';
+                  final speaker = sermon.speaker ?? currentChurchName;
                   final playStoreLink =
                       'https://play.google.com/store/apps/details?id=com.piwc.stoneyburn';
 
@@ -219,7 +223,7 @@ class SermondetailsView extends GetView<SermondetailsController> {
 
                   // ignore: deprecated_member_use
                   Share.share(
-                    '🎧 Listen to "$sermonTitle" by $speaker on the PIWC Stoneyburn app!\n\n'
+                    '🎧 Listen to "$sermonTitle" by $speaker on the $currentChurchName app!\n\n'
                     '📲 Download / Open on Google Play:\n$playStoreLink',
                     subject: sermonTitle,
                     sharePositionOrigin: box != null

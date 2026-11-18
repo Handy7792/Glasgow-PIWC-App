@@ -71,12 +71,26 @@ const updateProfileJson = catchAsync(
 
 
 const getAllUsers = catchAsync(async (req: Request, res: Response) => {
-  const result = await UserService.getAllUsersFromDB();
+  const { role } = req.query;
+  const result = await UserService.getAllUsersFromDB(role as string | undefined);
 
   sendResponse(res, {
     success: true,
     statusCode: StatusCodes.OK,
     message: 'Users retrieved successfully',
+    data: result,
+  });
+});
+
+const deleteUserBySuperAdmin = catchAsync(async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const currentUser = req.user;
+  const result = await UserService.deleteUserBySuperAdminFromDB(id, currentUser);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: StatusCodes.OK,
+    message: 'User deleted successfully',
     data: result,
   });
 });
@@ -148,4 +162,4 @@ const deleteAccount = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-export const UserController = { createUser, getUserProfile, updateProfile, updateProfileJson, getAllUsers, toggleFavoriteSermon, getFavoriteSermons, getUserGivingSummary, getUserGivingHistory, deleteAccount };
+export const UserController = { createUser, getUserProfile, updateProfile, updateProfileJson, getAllUsers, toggleFavoriteSermon, getFavoriteSermons, getUserGivingSummary, getUserGivingHistory, deleteAccount, deleteUserBySuperAdmin };

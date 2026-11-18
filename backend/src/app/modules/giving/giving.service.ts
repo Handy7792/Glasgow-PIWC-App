@@ -55,19 +55,35 @@ const deleteFund = async (id: string) => {
   return deleted;
 };
 
-const getBankDetails = async () => {
+const getBankDetails = async (churchId?: any) => {
   await seedBankDetailsIfEmpty();
-  return await BankDetails.findOne().lean();
+  const query = churchId ? { church: churchId } : {};
+  let details = await BankDetails.findOne(query).lean();
+  if (!details && churchId) {
+    const defaultBank = await BankDetails.findOne().lean();
+    return defaultBank;
+  }
+  return details || await BankDetails.findOne().lean();
 };
 
-const updateBankDetails = async (payload: Partial<IBankDetails>) => {
-  await seedBankDetailsIfEmpty();
-  const details = await BankDetails.findOne();
-  if (!details) throw new ApiError(StatusCodes.NOT_FOUND, 'Bank details not found');
-  
-  Object.assign(details, payload);
-  await details.save();
-  return details;
+const updateBankDetails = async (payload: Partial<IBankDetails>, churchId?: any) => {
+  if (churchId) {
+    payload.church = churchId;
+    const details = await BankDetails.findOneAndUpdate(
+      { church: churchId },
+      { $set: payload },
+      { new: true, upsert: true }
+    );
+    return details;
+  } else {
+    await seedBankDetailsIfEmpty();
+    const details = await BankDetails.findOne();
+    if (!details) throw new ApiError(StatusCodes.NOT_FOUND, 'Bank details not found');
+    
+    Object.assign(details, payload);
+    await details.save();
+    return details;
+  }
 };
 
 const recordTransaction = async (payload: IGivingTransaction) => {
@@ -110,15 +126,16 @@ const getHistory = async (userId: string, year?: string) => {
   };
 };
 
-const getSummary = async () => {
+const getSummary = async (churchId?: any) => {
   const now = new Date();
   const startOfYear = new Date(now.getFullYear(), 0, 1);
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const churchFilter = churchId ? { church: churchId } : {};
 
   const [yearTxns, monthTxns, allTxns] = await Promise.all([
-    GivingTransaction.find({ createdAt: { $gte: startOfYear } }).lean(),
-    GivingTransaction.find({ createdAt: { $gte: startOfMonth } }).lean(),
-    GivingTransaction.find().populate('fundId').sort({ createdAt: -1 }).limit(10).lean(),
+    GivingTransaction.find({ createdAt: { $gte: startOfYear }, ...churchFilter }).lean(),
+    GivingTransaction.find({ createdAt: { $gte: startOfMonth }, ...churchFilter }).lean(),
+    GivingTransaction.find(churchFilter).populate('fundId').sort({ createdAt: -1 }).limit(10).lean(),
   ]);
 
   const totalThisYear = yearTxns.reduce((sum, t) => sum + t.amount, 0);
@@ -128,9 +145,7 @@ const getSummary = async () => {
   const uniqueUsers = new Set(yearTxns.filter(t => t.userId).map(t => t.userId));
   const totalDonors = uniqueUsers.size;
 
-  // calculate by fund from all yearTxns or allTxns? Usually "this year" by fund is standard, let's do all time to be safe or this year. The prompt says "totalThisYear", "totalThisMonth", "byFund"
-  // Let's aggregate byFund from yearTxns for current year, but we'll fetch full funds to get names
-  const funds = await getFunds(false);
+  const funds = await getFunds(false, churchId);
   const byFundMap: Record<string, { total: number, count: number }> = {};
   
   yearTxns.forEach(t => {

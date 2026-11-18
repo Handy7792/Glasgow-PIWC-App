@@ -1,4 +1,5 @@
 import { StatusCodes } from 'http-status-codes';
+import { Types } from 'mongoose';
 import ApiError from '../../../errors/ApiError';
 import { ISermonCategory } from './sermonCategory.interface';
 import { SermonCategory } from './sermonCategory.model';
@@ -9,13 +10,27 @@ const createSermonCategory = async (payload: ISermonCategory) => {
   return result;
 };
 
-const getAllSermonCategory = async () => {
+const getAllSermonCategory = async (churchId?: any) => {
   const result = await SermonCategory.aggregate([
+    ...(churchId
+      ? [{ $match: { $or: [{ church: new Types.ObjectId(churchId) }, { church: null }, { church: { $exists: false } }] } }]
+      : []),
     {
       $lookup: {
         from: 'sermons',
-        localField: '_id',
-        foreignField: 'category',
+        let: { catId: '$_id' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$category', '$$catId'] },
+                  ...(churchId ? [{ $eq: ['$church', new Types.ObjectId(churchId)] }] : [])
+                ]
+              }
+            }
+          }
+        ],
         as: 'sermonsData'
       }
     },

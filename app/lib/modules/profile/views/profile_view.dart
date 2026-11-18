@@ -7,6 +7,7 @@ import '../../home/controllers/home_controller.dart';
 import '../../../config/routes/app_pages.dart';
 import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
 import '../../../core/widgets/cards/sermon_card_widget.dart';
+import '../../../core/services/church_service.dart';
 import '../controllers/profile_controller.dart';
 
 class ProfileView extends GetView<ProfileController> {
@@ -401,9 +402,12 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   Widget _buildVersionInfo() {
+    final churchName = Get.isRegistered<ChurchService>()
+        ? Get.find<ChurchService>().activeChurchName
+        : 'Church App';
     return Center(
       child: Text(
-        'PIWC Stoneyburn · v1.0.0',
+        '$churchName · v1.0.0',
         style: TextStyle(color: AppTheme.mutedTextColor, fontSize: 12.sp),
       ),
     );

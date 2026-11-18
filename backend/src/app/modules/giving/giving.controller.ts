@@ -57,7 +57,8 @@ const deleteFund = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getBankDetails = catchAsync(async (req: Request, res: Response) => {
-  const result = await GivingService.getBankDetails();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await GivingService.getBankDetails(churchId);
 
   sendResponse(res, {
     success: true,
@@ -68,7 +69,8 @@ const getBankDetails = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateBankDetails = catchAsync(async (req: Request, res: Response) => {
-  const result = await GivingService.updateBankDetails(req.body);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await GivingService.updateBankDetails(req.body, churchId);
 
   sendResponse(res, {
     success: true,
@@ -81,6 +83,10 @@ const updateBankDetails = catchAsync(async (req: Request, res: Response) => {
 const recordTransaction = catchAsync(async (req: Request, res: Response) => {
   if (req.user) {
     req.body.userId = req.user.id;
+  }
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  if (churchId && !req.body.church) {
+    req.body.church = churchId;
   }
   const result = await GivingService.recordTransaction(req.body);
 
@@ -115,7 +121,8 @@ const getHistory = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getSummary = catchAsync(async (req: Request, res: Response) => {
-  const result = await GivingService.getSummary();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await GivingService.getSummary(churchId);
 
   sendResponse(res, {
     success: true,

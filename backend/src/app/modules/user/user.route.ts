@@ -60,5 +60,9 @@ router
   .route('/delete-account')
   .delete(auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.USER, USER_ROLES.GUEST), UserController.deleteAccount);
 
+router
+  .route('/:id')
+  .delete(auth(USER_ROLES.SUPER_ADMIN), UserController.deleteUserBySuperAdmin);
+
 export const UserRoutes = router;
 

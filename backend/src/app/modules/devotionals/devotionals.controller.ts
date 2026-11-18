@@ -25,7 +25,8 @@ const getDevotionals = catchAsync(async (req: Request, res: Response) => {
 
 const getTodayDevotional = catchAsync(async (req: Request, res: Response) => {
   const userId = req.user?.id;
-  const result = await DevotionalsService.getTodayDevotional(userId);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await DevotionalsService.getTodayDevotional(userId, churchId);
 
   sendResponse(res, {
     success: true,

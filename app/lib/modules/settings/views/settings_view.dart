@@ -7,6 +7,7 @@ import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../controllers/settings_controller.dart';
 import 'package:handy/core/widgets/custom_gradient_header.dart';
+import '../../../core/services/church_service.dart';
 
 class SettingsView extends GetView<SettingsController> {
   const SettingsView({super.key});
@@ -105,7 +106,7 @@ class SettingsView extends GetView<SettingsController> {
                             style: TextStyle(fontSize: 13.sp),
                           ),
                           TextSpan(
-                            text: ' for the PIWC Stoneyburn family',
+                            text: ' for our church family',
                             style: TextStyle(
                               color:
                                   Theme.of(context).brightness ==
@@ -497,7 +498,13 @@ class SettingsView extends GetView<SettingsController> {
             indent: 20.w,
             endIndent: 20.w,
           ),
-          _buildInfoRow('Church', 'PIWC Stoneyburn', isValueBold: true),
+          _buildInfoRow(
+            'Church',
+            Get.isRegistered<ChurchService>()
+                ? Get.find<ChurchService>().activeChurchName
+                : 'Church Assembly',
+            isValueBold: true,
+          ),
           Divider(
             color: AppTheme.secondaryColor,
             height: 1,
@@ -506,7 +513,11 @@ class SettingsView extends GetView<SettingsController> {
           ),
           _buildInfoRow(
             'Website',
-            'gracecommunity.church',
+            (Get.isRegistered<ChurchService>() &&
+                    Get.find<ChurchService>().activeChurch?.website != null &&
+                    Get.find<ChurchService>().activeChurch!.website!.isNotEmpty)
+                ? Get.find<ChurchService>().activeChurch!.website!
+                : 'gracecommunity.church',
             valueColor: AppTheme.accentBlue,
           ),
         ],

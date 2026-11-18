@@ -37,39 +37,39 @@ router.get(
 // Admin / Dashboard routes
 router.get(
   '/summary',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   GivingController.getSummary
 );
 
 router.post(
   '/funds',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   validateRequest(GivingValidation.createFundZodSchema),
   GivingController.createFund
 );
 
 router.patch(
   '/funds/:id',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   validateRequest(GivingValidation.updateFundZodSchema),
   GivingController.updateFund
 );
 
 router.delete(
   '/funds/:id',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   GivingController.deleteFund
 );
 
 router.delete(
   '/transactions/:id',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   GivingController.deleteTransaction
 );
 
 router.patch(
   '/bank-details',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN, USER_ROLES.CHURCH_ADMIN),
   validateRequest(GivingValidation.updateBankDetailsZodSchema),
   GivingController.updateBankDetails
 );

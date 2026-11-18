@@ -112,8 +112,9 @@ const deleteSermon = async (id: string) => {
   return result;
 };
 
-const getLatestSermons = async (limit: number = 3) => {
-  const result = await Sermon.find({})
+const getLatestSermons = async (limit: number = 3, churchId?: any) => {
+  const query = churchId ? { church: churchId } : {};
+  const result = await Sermon.find(query)
     .populate('category', 'id name')
     .select('title speaker date duration_seconds thumbnail_url category')
     .sort({ createdAt: -1 })

@@ -8,7 +8,7 @@ const WatchLiveSettingsSchema = new Schema<IWatchLiveSettingsDoc>(
     youtubeChannelId: { type: String, default: '' },
     serviceSchedule: { type: String, default: 'Every Sunday' },
     serviceTime: { type: String, default: '10:00 AM – 12:30 PM' },
-    serviceAddress: { type: String, default: '71 Stoneyburn Street, EH47 8JT' },
+    serviceAddress: { type: String, default: '' },
   },
   {
     timestamps: true,
@@ -17,10 +17,46 @@ const WatchLiveSettingsSchema = new Schema<IWatchLiveSettingsDoc>(
 
 // We want to ensure settings document exists per church (or fallback)
 WatchLiveSettingsSchema.statics.getSettings = async function (churchId?: any) {
-  const query = churchId ? { church: churchId } : {};
+  let query: any = {};
+  if (churchId) {
+    query = { church: churchId };
+  } else {
+    const firstWithoutChurch = await this.findOne({ church: { $exists: false } });
+    if (firstWithoutChurch) return firstWithoutChurch;
+    query = {};
+  }
   let settings = await this.findOne(query);
   if (!settings) {
-    settings = await this.create(churchId ? { church: churchId } : {});
+    let serviceAddress = '';
+    let serviceTime = '10:00 AM – 12:30 PM';
+    if (churchId) {
+      try {
+        const church = await (this.db.model('Church') as any).findById(churchId).select('address city sunday_service_time isDefault');
+        if (church) {
+          if (church.address) {
+            serviceAddress = church.city ? `${church.address}, ${church.city}` : church.address;
+          }
+          if (church.sunday_service_time) {
+            serviceTime = church.sunday_service_time;
+          }
+        }
+      } catch (_) {}
+    } else {
+      serviceAddress = '71 Stoneyburn Street, EH47 8JT';
+    }
+    settings = await this.create({
+      ...(churchId ? { church: churchId } : {}),
+      serviceAddress,
+      serviceTime,
+    });
+  } else if (churchId && (!settings.serviceAddress || settings.serviceAddress === '71 Stoneyburn Street, EH47 8JT')) {
+    try {
+      const church = await (this.db.model('Church') as any).findById(churchId).select('address city isDefault');
+      if (church && !church.isDefault && church.address) {
+        settings.serviceAddress = church.city ? `${church.address}, ${church.city}` : church.address;
+        await settings.save();
+      }
+    } catch (_) {}
   }
   return settings;
 };

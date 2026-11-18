@@ -25,8 +25,9 @@ const getUpcomingEvents = catchAsync(async (req: Request, res: Response) => {
 const getLatestEvents = catchAsync(async (req: Request, res: Response) => {
   const limit = req.query.limit ? parseInt(req.query.limit as string) : 3;
   const userId = req.user?.id || (req.query.userId as string);
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
-  const result = await EventsService.getLatestEvents(limit, userId);
+  const result = await EventsService.getLatestEvents(limit, userId, churchId);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -41,10 +42,11 @@ const getPastEvents = catchAsync(async (req: Request, res: Response) => {
   const limit = parseInt(req.query.limit as string) || 20;
   const category = req.query.category as string;
   const userId = req.user?.id; // Authentication is required, so this will exist
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   
   // As per requirement, "History" now means events the user has RSVP'd to.
   // We pass isPast = null (all dates) and onlyRsvpd = true.
-  const result = await EventsService.getEvents(page, limit, null, category, userId, false, true);
+  const result = await EventsService.getEvents(page, limit, null, category, userId, false, true, churchId);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
@@ -139,7 +141,8 @@ const deleteEvent = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getCategories = catchAsync(async (req: Request, res: Response) => {
-  const result = await EventsService.getCategories();
+  const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
+  const result = await EventsService.getCategories(churchId);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
@@ -149,6 +152,9 @@ const getCategories = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createCategory = catchAsync(async (req: Request, res: Response) => {
+  if (req.churchId && !req.body.church) {
+    req.body.church = req.churchId;
+  }
   const result = await EventsService.createCategory(req.body);
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
