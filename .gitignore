@@ -11,6 +11,7 @@ firebase-service-account.json
 dist
 build
 .next
+.turbo
 
 # Logs
 *.log

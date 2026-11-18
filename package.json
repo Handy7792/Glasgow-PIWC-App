@@ -21,5 +21,6 @@
   },
   "devDependencies": {
     "turbo": "^2.3.0"
-  }
+  },
+  "packageManager": "npm@11.16.0"
 }
