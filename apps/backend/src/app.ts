@@ -19,9 +19,34 @@ app.use(helmet({
 app.use(compression());
 
 //body parser
+const rawCors = config.cors_origin;
+const allowedOrigins = Array.isArray(rawCors)
+  ? rawCors
+  : typeof rawCors === 'string' && rawCors.includes(',')
+    ? rawCors.split(',').map((s) => s.trim())
+    : [rawCors || '*'];
+
 app.use(
   cors({
-    origin: config.cors_origin || '*',
+    origin: (origin, callback) => {
+      // Allow requests with no origin (mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      // If configured origin list includes '*' or matches the origin exactly
+      if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      // In development mode, allow localhost and LAN IP ranges
+      if (
+        config.node_env !== 'production' &&
+        (origin.startsWith('http://localhost:') ||
+          origin.startsWith('http://127.0.0.1:') ||
+          origin.startsWith('http://10.') ||
+          origin.startsWith('http://192.168.'))
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   })
 );
