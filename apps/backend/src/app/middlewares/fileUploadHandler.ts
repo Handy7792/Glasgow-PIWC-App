@@ -8,9 +8,13 @@ import ApiError from '../../errors/ApiError';
 
 const fileUploadHandler = () => {
   //create upload folder
-  const baseUploadDir = path.join(process.cwd(), 'uploads');
+  const baseUploadDir = fs.existsSync(path.join(process.cwd(), 'uploads'))
+    ? path.join(process.cwd(), 'uploads')
+    : fs.existsSync(path.join(process.cwd(), 'apps', 'backend', 'uploads'))
+      ? path.join(process.cwd(), 'apps', 'backend', 'uploads')
+      : path.join(__dirname, '..', '..', '..', 'uploads');
   if (!fs.existsSync(baseUploadDir)) {
-    fs.mkdirSync(baseUploadDir);
+    fs.mkdirSync(baseUploadDir, { recursive: true });
   }
 
   //folder create for different file

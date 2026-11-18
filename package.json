@@ -1,17 +1,25 @@
 {
-  "name": "church-app",
+  "name": "church-app-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "PIWC Stoneyburn Church App — fullstack monorepo",
+  "description": "PIWC Church Platform — Turborepo Monorepo",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "concurrently \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
-    "build": "npm run build --prefix backend && npm run build --prefix frontend",
-    "start": "npm run start --prefix backend & npm run start --prefix frontend",
-    "install:all": "npm install && npm install --prefix frontend && npm install --prefix backend",
-    "lint": "npm run lint --prefix frontend && npm run lint:check --prefix backend",
-    "test": "npm run test --prefix backend"
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean",
+    "backend": "turbo run dev --filter=@church/backend",
+    "church-admin": "turbo run dev --filter=@church/church-admin",
+    "super-admin": "turbo run dev --filter=@church/super-admin",
+    "flutter": "turbo run dev --filter=@church/flutter"
   },
   "devDependencies": {
-    "concurrently": "^9.0.0"
+    "turbo": "^2.3.0"
   }
 }

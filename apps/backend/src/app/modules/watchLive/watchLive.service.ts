@@ -141,8 +141,8 @@ const getYoutubeStatus = async (churchId?: any): Promise<IYouTubeStatusResponse>
       fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&eventType=upcoming&type=video&key=${apiKey}`)
     ]);
 
-    const liveData = await liveRes.json();
-    const upcomingData = await upcomingRes.json();
+    const liveData = (await liveRes.json()) as any;
+    const upcomingData = (await upcomingRes.json()) as any;
 
     const response: IYouTubeStatusResponse = {
       isLive: false,
@@ -166,7 +166,7 @@ const getYoutubeStatus = async (churchId?: any): Promise<IYouTubeStatusResponse>
       
       // Need to fetch video details to get actual scheduled start time
       const videoRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${item.id.videoId}&key=${apiKey}`);
-      const videoData = await videoRes.json();
+      const videoData = (await videoRes.json()) as any;
       const scheduledAt = videoData.items?.[0]?.liveStreamingDetails?.scheduledStartTime;
       
       let scheduledAtFormatted = '';
@@ -212,7 +212,7 @@ const getRecentVideos = async (limit: number = 10, churchId?: any): Promise<IYou
 
     // Get recent videos
     const searchRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=${limit}&key=${apiKey}`);
-    const searchData = await searchRes.json();
+    const searchData = (await searchRes.json()) as any;
 
     if (!searchData.items || searchData.items.length === 0) {
       return [];
@@ -221,7 +221,7 @@ const getRecentVideos = async (limit: number = 10, churchId?: any): Promise<IYou
     // Get durations for those videos
     const videoIds = searchData.items.map((i: any) => i.id.videoId).join(',');
     const videoRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoIds}&key=${apiKey}`);
-    const videoData = await videoRes.json();
+    const videoData = (await videoRes.json()) as any;
 
     const durationMap: Record<string, string> = {};
     if (videoData.items) {
@@ -270,7 +270,7 @@ const getChannelInfo = async (churchId?: any): Promise<IYouTubeChannelInfo | nul
     }
 
     const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`);
-    const data = await res.json();
+    const data = (await res.json()) as any;
 
     if (!data.items || data.items.length === 0) return null;
 
@@ -294,7 +294,7 @@ const getChannelInfo = async (churchId?: any): Promise<IYouTubeChannelInfo | nul
 const testYoutubeConnection = async (apiKey: string, channelId: string) => {
   try {
     const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channelId}&key=${apiKey}`);
-    const data = await res.json();
+    const data = (await res.json()) as any;
     
     if (data.error) {
       return { valid: false, message: data.error.message };

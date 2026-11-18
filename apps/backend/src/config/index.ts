@@ -1,9 +1,14 @@
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
-const envPath = fs.existsSync(path.join(process.cwd(), '.env')) 
-  ? path.join(process.cwd(), '.env') 
-  : path.join(process.cwd(), '..', '.env');
+const candidatePaths = [
+  path.join(process.cwd(), '.env'),
+  path.join(process.cwd(), '..', '.env'),
+  path.join(process.cwd(), '..', '..', '.env'),
+  path.join(__dirname, '..', '..', '.env'),
+  path.join(__dirname, '..', '..', '..', '.env'),
+];
+const envPath = candidatePaths.find((p) => fs.existsSync(p)) || path.join(process.cwd(), '.env');
 dotenv.config({ path: envPath });
 
 export default {

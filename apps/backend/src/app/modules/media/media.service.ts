@@ -19,7 +19,7 @@ const uploadMedia = async (file: Express.Multer.File, type: string, uploadedBy: 
     body: formData.toString()
   });
 
-  const data = await response.json();
+  const data = (await response.json()) as any;
 
   if (!data.success) {
     throw new Error(data.error?.message || 'Failed to upload image to ImgBB');
