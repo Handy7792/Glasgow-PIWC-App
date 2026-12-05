@@ -10,6 +10,8 @@ const rootEnvPath = path.resolve(__dirname, "../../.env");
 if (fs.existsSync(rootEnvPath)) {
   const parsed = parseEnv(fs.readFileSync(rootEnvPath, "utf8"));
   for (const [key, value] of Object.entries(parsed)) {
+    // NODE_ENV is owned by Next (dev vs build); never take it from .env.
+    if (key === "NODE_ENV") continue;
     if (process.env[key] === undefined) process.env[key] = value;
   }
 }
