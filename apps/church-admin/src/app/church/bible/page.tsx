@@ -11,6 +11,7 @@ import { toast } from "sonner"
 import { CopyIcon, RefreshCw, Trash2, SmartphoneIcon, RefreshCcw } from "lucide-react"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { BibleMobilePreview } from "@/components/bible-mobile-preview"
+import { apiFetch } from "@/lib/api"
 
 export default function BibleAdminPage() {
   const [loading, setLoading] = useState(true)
@@ -70,7 +71,7 @@ export default function BibleAdminPage() {
     
     setClearingCache(true)
     try {
-      const res = await fetch(`${apiUrl}/bible/clear-cache`, { method: 'POST' }).then(r => r.json())
+      const res = await apiFetch('/bible/clear-cache', { method: 'POST' })
       if (res.success) {
         toast.success('Cache cleared successfully')
         fetchDashboardData()
@@ -87,7 +88,7 @@ export default function BibleAdminPage() {
   const handleSyncVersions = async () => {
     setSyncing(true)
     try {
-      const res = await fetch(`${apiUrl}/bible/sync-versions`, { method: 'POST' }).then(r => r.json())
+      const res = await apiFetch('/bible/sync-versions', { method: 'POST' })
       if (res.success) {
         toast.success(res.message || 'Versions synced successfully')
         // Refresh dashboard data to show updated version list
@@ -112,11 +113,10 @@ export default function BibleAdminPage() {
 
     try {
       // Send single-version patch — much safer than sending the whole array
-      const res = await fetch(`${apiUrl}/bible/settings`, {
+      const res = await apiFetch('/bible/settings', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ versionId: id, isActive })
-      }).then(r => r.json())
+      })
 
       if (res.success) {
         setSettings(res.data)
@@ -132,7 +132,7 @@ export default function BibleAdminPage() {
   const handleCheckAccess = async (versionId: number) => {
     setAccessStatus(prev => ({ ...prev, [versionId]: 'loading' }))
     try {
-      const res = await fetch(`${apiUrl}/bible/versions/${versionId}/access`).then(r => r.json())
+      const res = await apiFetch(`/bible/versions/${versionId}/access`, { cache: 'no-store' })
       if (res.success && res.data) {
         setAccessStatus(prev => ({ ...prev, [versionId]: res.data.hasAccess }))
       } else {
@@ -145,11 +145,10 @@ export default function BibleAdminPage() {
 
   const handleDefaultVersionChange = async (versionId: string) => {
     try {
-      const res = await fetch(`${apiUrl}/bible/settings`, {
+      const res = await apiFetch('/bible/settings', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ defaultVersionId: parseInt(versionId) })
-      }).then(r => r.json())
+      })
 
       if (res.success) {
         setSettings(res.data)

@@ -10,6 +10,12 @@ import config from './config';
 
 const app = express();
 
+// In production Nginx sits in front of the app. Trust its one hop so req.ip is
+// the real visitor IP (used by the auth rate limits), not 127.0.0.1.
+if (config.node_env === 'production') {
+  app.set('trust proxy', 1);
+}
+
 //security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },

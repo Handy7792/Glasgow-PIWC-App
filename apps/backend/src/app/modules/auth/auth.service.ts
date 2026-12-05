@@ -184,8 +184,14 @@ const forgetPasswordToDB = async (email: string) => {
     expireAt: new Date(Date.now() + 3 * 60000),
   };
   await User.findOneAndUpdate({ email }, { $set: { authentication } });
+  otpFailures.delete(String(email).trim().toLowerCase());
   debug('auth.forget_password.saved', { email });
 };
+
+// Wrong-code counter per email. After MAX_OTP_FAILURES wrong guesses the code
+// is wiped, so a 4-digit code cannot be brute-forced. A new code resets it.
+const MAX_OTP_FAILURES = 5;
+const otpFailures = new Map<string, number>();
 
 //verify email
 const verifyEmailToDB = async (payload: IVerifyEmail) => {
@@ -204,10 +210,26 @@ const verifyEmailToDB = async (payload: IVerifyEmail) => {
     );
   }
 
+  const failKey = String(email).trim().toLowerCase();
   if (isExistUser.authentication?.oneTimeCode !== oneTimeCode) {
     debug('auth.verify_email.otp_mismatch', { email });
+    const fails = (otpFailures.get(failKey) || 0) + 1;
+    if (fails >= MAX_OTP_FAILURES) {
+      // Too many wrong guesses: burn this code so it can't be brute-forced.
+      otpFailures.delete(failKey);
+      await User.findOneAndUpdate(
+        { _id: isExistUser._id },
+        { $set: { 'authentication.oneTimeCode': null, 'authentication.expireAt': null } }
+      );
+      throw new ApiError(
+        StatusCodes.BAD_REQUEST,
+        'Too many wrong codes. Please request a new code.'
+      );
+    }
+    otpFailures.set(failKey, fails);
     throw new ApiError(StatusCodes.BAD_REQUEST, 'You provided wrong otp');
   }
+  otpFailures.delete(failKey);
 
   const date = new Date();
   if (date > isExistUser.authentication?.expireAt) {
@@ -408,6 +430,7 @@ export const AuthService = {
       { _id: isExistUser._id },
       { $set: { authentication } }
     );
+    otpFailures.delete(String(email).trim().toLowerCase());
   },
   refreshTokenToDB: async (token: string) => {
     if (!token) {

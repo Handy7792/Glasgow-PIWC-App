@@ -13,7 +13,10 @@ import { IUser } from './user.interface';
 import { User } from './user.model';
 
 const createUserToDB = async (payload: Partial<IUser>): Promise<{ user: IUser; accessToken: string; refreshToken: string }> => {
-  const { deviceId, name, email, password, ...rest } = payload;
+  // Only these fields come from the request. role, verified, church, status,
+  // etc. are never taken from the client.
+  const { deviceId, name, email, password, image } = payload;
+  const rest: Partial<IUser> = image !== undefined ? { image } : {};
 
   // If deviceId is provided, try to find an existing guest user and upgrade them
   if (deviceId) {
@@ -72,10 +75,15 @@ const createUserToDB = async (payload: Partial<IUser>): Promise<{ user: IUser; a
   }
 
   //set role and verified status
-  payload.role = USER_ROLES.USER;
-  payload.verified = true;
-  
-  const createdUser = await User.create(payload);
+  const createdUser = await User.create({
+    name,
+    email,
+    password,
+    deviceId,
+    ...rest,
+    role: USER_ROLES.USER,
+    verified: true,
+  });
   if (!createdUser) {
     throw new ApiError(StatusCodes.BAD_REQUEST, 'Failed to create user');
   }
@@ -171,8 +179,18 @@ const updateProfileToDB = async (
 
   // Removed unlinkFile because images are now managed by Media Gallery and shared.
 
+  // Only these fields may be changed from a profile update. Anything else in
+  // the request (role, church, verified, status, password, ...) is ignored, so
+  // nobody can promote themselves or move to another church's data.
+  const allowed: Partial<IUser> = {};
+  if (payload.name !== undefined) allowed.name = payload.name;
+  if (payload.email !== undefined) allowed.email = payload.email;
+  if (payload.image !== undefined) allowed.image = payload.image;
+  if (payload.notificationPreferences !== undefined) {
+    allowed.notificationPreferences = payload.notificationPreferences;
+  }
 
-  const updateDoc = await User.findOneAndUpdate({ _id: id }, payload, {
+  const updateDoc = await User.findOneAndUpdate({ _id: id }, allowed, {
     new: true,
   });
 
