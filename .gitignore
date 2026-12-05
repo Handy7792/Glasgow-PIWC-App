@@ -4,7 +4,8 @@ node_modules
 # Environment
 .env
 .env.local
-.env.*.local
+.env.*
+!.env.example
 firebase-service-account.json
 
 # Build outputs
