@@ -3,7 +3,7 @@ description: Install Node 22 and all workspace dependencies (npm cache enabled)
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v5
       with:
         node-version: 22
         cache: npm
