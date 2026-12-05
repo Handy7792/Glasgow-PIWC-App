@@ -146,6 +146,22 @@ jobs:
           fi
           { echo "host=$HOST"; echo "user=$USER_NAME"; echo "port=$PORT"; echo "password=$PASS"; } >> "$GITHUB_OUTPUT"
 
+      # A brief network blip between the runner and the VPS otherwise fails
+      # the whole deploy with "dial tcp ...:22: i/o timeout".
+      - name: Wait for SSH
+        env:
+          HOST: ${{ steps.server.outputs.host }}
+          PORT: ${{ steps.server.outputs.port }}
+        run: |
+          for i in $(seq 1 20); do
+            if timeout 10 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
+              echo "SSH port reachable (attempt $i)"; exit 0
+            fi
+            echo "SSH not reachable yet (attempt $i/20); retrying in 10s"; sleep 10
+          done
+          echo "::error::Cannot reach $HOST:$PORT from the GitHub runner. Check the VPS firewall (Hostinger panel) allows SSH from anywhere."
+          exit 1
+
       - name: Sync Deploy Scripts to Server
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -154,6 +170,7 @@ jobs:
           port: ${{ steps.server.outputs.port }}
           password: ${{ steps.server.outputs.password }}
           key: ${{ secrets.SERVER_SSH_KEY || secrets.EC2_SSH_KEY }}
+          timeout: 120s
           source: "deploy/*"
           target: "/opt/${{ needs.detect.outputs.project_slug }}"
 
@@ -165,6 +182,7 @@ jobs:
           port: ${{ steps.server.outputs.port }}
           password: ${{ steps.server.outputs.password }}
           key: ${{ secrets.SERVER_SSH_KEY || secrets.EC2_SSH_KEY }}
+          timeout: 120s
           script: |
             export PROJECT_SLUG="${{ needs.detect.outputs.project_slug }}"
             chmod +x /opt/${PROJECT_SLUG}/deploy/*.sh
@@ -263,6 +281,7 @@ jobs:
           port: ${{ steps.server.outputs.port }}
           password: ${{ steps.server.outputs.password }}
           key: ${{ secrets.SERVER_SSH_KEY || secrets.EC2_SSH_KEY }}
+          timeout: 120s
           command_timeout: 30m
           script: |
             set -e
@@ -320,6 +339,7 @@ jobs:
           port: ${{ steps.server.outputs.port }}
           password: ${{ steps.server.outputs.password }}
           key: ${{ secrets.SERVER_SSH_KEY || secrets.EC2_SSH_KEY }}
+          timeout: 120s
           script: |
             set -e
             PROJECT_SLUG="${{ needs.detect.outputs.project_slug }}"
