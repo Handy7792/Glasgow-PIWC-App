@@ -1,5 +1,29 @@
-node_modules
-.env
-.env.local
+# Keep the Docker build context small and free of secrets.
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/*.tsbuildinfo
+**/*.log
 .git
-*.log
+.github
+deploy
+uploads
+**/uploads
+
+# Secrets never go into an image (env is passed at runtime)
+.env
+.env.*
+!.env.example
+
+# Flutter is not built in Docker; only its package.json is needed so the
+# npm workspace list (apps/*) still matches package-lock.json.
+apps/flutter/*
+!apps/flutter/package.json
+
+# Local-only clutter
+*.bat
+*.zip
+db-report*.txt
+app-developer-docs
+docs

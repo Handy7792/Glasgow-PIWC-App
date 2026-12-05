@@ -83,6 +83,16 @@ app.use(churchContext);
 app.use('/api/v1', router);
 
 //live response
+// Liveness check for the blue/green deploy and smoke test. No DB call, so it
+// answers as soon as the HTTP server is up.
+app.get('/health/live', (_req: Request, res: Response) => {
+  res.status(StatusCodes.OK).json({
+    status: 'ok',
+    version: process.env.APP_VERSION || 'dev',
+    uptime: Math.round(process.uptime()),
+  });
+});
+
 app.get('/', (req: Request, res: Response) => {
   const date = new Date(Date.now());
   res.send(

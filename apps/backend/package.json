@@ -12,7 +12,8 @@
     "lint:fix": "eslint . --fix",
     "prettier:check": "prettier --check \"**/*.{js,ts,json}\"",
     "prettier:fix": "prettier --write \"**/*.{js,ts,json}\"",
-    "test": "echo \"No test specified\" && exit 0"
+    "test": "echo \"No test specified\" && exit 0",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
