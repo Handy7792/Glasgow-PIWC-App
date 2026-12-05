@@ -11,6 +11,15 @@ const candidatePaths = [
 const envPath = candidatePaths.find((p) => fs.existsSync(p)) || path.join(process.cwd(), '.env');
 dotenv.config({ path: envPath });
 
+// The 'dev-secret' fallbacks below are for local use only. In production a
+// missing secret would let anyone forge login tokens, so refuse to start.
+if (process.env.NODE_ENV === 'production') {
+  const missing = ['DATABASE_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET'].filter((k) => !process.env[k]);
+  if (missing.length) {
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+  }
+}
+
 export default {
   ip_address: process.env.IP_ADDRESS,
   database_url: process.env.DATABASE_URL,

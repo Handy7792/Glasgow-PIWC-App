@@ -16,6 +16,7 @@ import '../../church_picker/views/church_picker_view.dart';
 import '../../../core/widgets/shimmers/shimmer_helper.dart';
 import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
 import '../../../core/widgets/shimmers/event_card_shimmer.dart';
+import 'package:handy/config/constants/api_constants.dart';
 
 // ignore: unused_element
 class _QuickAccessItem {
@@ -748,7 +749,7 @@ class HomeView extends GetView<HomeController> {
                               data.thumbnailUrl!.isNotEmpty)
                           ? (data.thumbnailUrl!.startsWith('http')
                                 ? data.thumbnailUrl!
-                                : 'https://church-app-ooku.onrender.com${data.thumbnailUrl}')
+                                : '${ApiConstants.hostUrl}${data.thumbnailUrl}')
                           : 'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=200&auto=format&fit=crop',
                       memCacheWidth: 400,
                       fit: BoxFit.cover,

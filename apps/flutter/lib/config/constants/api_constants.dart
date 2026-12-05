@@ -1,11 +1,20 @@
+import 'package:flutter/foundation.dart';
+
 class ApiConstants {
-  // Base URLs
-  // Deployed Server:
-  // static const String baseUrl = 'https://sienna-kangaroo-553625.hostingersite.com/api/v1';
-  // Local Machine LAN IP:
-  // static const String baseUrl = 'http://10.10.26.177:5000/api/v1';
-  // Local Development (works with web/desktop and USB connected device via `adb reverse tcp:5000 tcp:5000`):
-  static const String baseUrl = 'http://localhost:5000/api/v1';
+  // Base URL
+  // - Release builds (flutter build apk/appbundle/ipa): the live API.
+  // - Debug runs (flutter run): the local backend. On a USB-connected phone run
+  //   `adb reverse tcp:5000 tcp:5000` first.
+  // - Override either: flutter run --dart-define=API_URL=http://192.168.1.20:5000/api/v1
+  static const String productionUrl = 'https://api.piwcglasgow.org/api/v1';
+  static const String localUrl = 'http://localhost:5000/api/v1';
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: kReleaseMode ? productionUrl : localUrl,
+  );
+
+  /// Server root without /api/v1, for files the API serves (e.g. /uploads/...).
+  static String get hostUrl => baseUrl.replaceAll('/api/v1', '');
   // static const String apiVersion = '/api/v1';
 
   // Auth Endpoints
