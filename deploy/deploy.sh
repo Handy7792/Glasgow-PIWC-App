@@ -62,10 +62,14 @@ for svc in "${SERVICES[@]}"; do
   extra=()
   [ "$svc" = "api" ] && extra+=(-v "${PROJECT_SLUG}-uploads:/app/apps/backend/uploads")
 
+  # PORT is set per container: the shared .env has PORT=5000 (the backend's
+  # port), which would otherwise make the Next.js sites listen on 5000 too.
+  # A -e flag takes priority over --env-file.
   docker run -d --name "$name" \
     --restart unless-stopped \
     --env-file "$ENV_FILE" \
     -e APP_VERSION="$IMAGE_TAG" \
+    -e PORT="$(container_port "$svc")" \
     -p "127.0.0.1:${port}:$(container_port "$svc")" \
     --log-opt max-size=10m --log-opt max-file=3 \
     "${extra[@]}" \
