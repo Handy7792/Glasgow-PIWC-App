@@ -29,9 +29,21 @@ all_hosts() {
 
 cert_exists() { [ -f "${CERT_DIR}/fullchain.pem" ] && [ -f "${CERT_DIR}/privkey.pem" ]; }
 
+# Nginx 1.25.1+ wants "http2 on;"; older versions only know "listen ... http2".
+_nginx_has_http2_directive() {
+  local v; v="$(nginx -v 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)"
+  [ -n "$v" ] && [ "$(printf '%s\n1.25.1\n' "$v" | sort -V | head -n 1)" = "1.25.1" ]
+}
+
 _ssl_block() {
-  echo "    listen 443 ssl http2;"
-  echo "    listen [::]:443 ssl http2;"
+  if _nginx_has_http2_directive; then
+    echo "    listen 443 ssl;"
+    echo "    listen [::]:443 ssl;"
+    echo "    http2 on;"
+  else
+    echo "    listen 443 ssl http2;"
+    echo "    listen [::]:443 ssl http2;"
+  fi
   echo "    ssl_certificate ${CERT_DIR}/fullchain.pem;"
   echo "    ssl_certificate_key ${CERT_DIR}/privkey.pem;"
   if [ -f /etc/letsencrypt/options-ssl-nginx.conf ]; then
