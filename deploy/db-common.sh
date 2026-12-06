@@ -50,6 +50,15 @@ mongo_tool() {
   docker run --rm --network "$DB_NET" "${opts[@]}" "$TOOLS_IMAGE" "$@"
 }
 
+# counts <url-var> <db>: "collection count" per line, sorted.
+counts() {
+  CNT_URL="${!1}" CNT_DB="$2" mongo_tool -e CNT_URL -e CNT_DB -- sh -c 'mongosh "$CNT_URL" --quiet --eval "
+    const d = db.getSiblingDB(process.env.CNT_DB);
+    d.getCollectionNames().filter(c => !c.startsWith(\"system.\")).sort()
+      .forEach(c => print(c + \" \" + d.getCollection(c).countDocuments({})));
+  "'
+}
+
 # Set KEY=value in an env file (the value may contain any character).
 set_env_value() {  # $1 file, $2 key, $3 value
   local tmp; tmp="$(mktemp)"

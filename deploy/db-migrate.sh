@@ -71,15 +71,6 @@ fi
 SRC_URL="$ATLAS_URL"; DST_URL="$(root_url)"
 export SRC_URL DST_URL SRC_DB DST_DB
 
-# counts <url-var> <db>: "collection count" per line, sorted.
-counts() {
-  CNT_URL="${!1}" CNT_DB="$2" mongo_tool -e CNT_URL -e CNT_DB -- sh -c 'mongosh "$CNT_URL" --quiet --eval "
-    const d = db.getSiblingDB(process.env.CNT_DB);
-    d.getCollectionNames().filter(c => !c.startsWith(\"system.\")).sort()
-      .forEach(c => print(c + \" \" + d.getCollection(c).countDocuments({})));
-  "'
-}
-
 echo "Source:  Atlas database  ${SRC_DB}"
 echo "Target:  server database ${DST_DB} (${MONGO_NAME})"
 echo "Then:    the live API switches to the server database."

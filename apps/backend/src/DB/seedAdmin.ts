@@ -19,7 +19,12 @@ export const seedSuperAdmin = async () => {
   try {
     if (await User.findOne({ email })) return;
 
-    const superAdmins = await User.find({ role: USER_ROLES.SUPER_ADMIN });
+    // Never rename the church admin's account, even if it is a super admin
+    // (the old app's only super admin was the church's own account).
+    const churchAdminEmail = config.church_admin.email?.toLowerCase();
+    const superAdmins = (await User.find({ role: USER_ROLES.SUPER_ADMIN })).filter(
+      (u) => u.email?.toLowerCase() !== churchAdminEmail
+    );
     if (superAdmins.length === 1) {
       const admin = superAdmins[0];
       const oldEmail = admin.email;
