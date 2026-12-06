@@ -21,7 +21,7 @@ const getFunds = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createFund = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await GivingService.createFund(req.body);
@@ -85,7 +85,7 @@ const recordTransaction = catchAsync(async (req: Request, res: Response) => {
     req.body.userId = req.user.id;
   }
   const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
-  if (churchId && !req.body.church) {
+  if (churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = churchId;
   }
   const result = await GivingService.recordTransaction(req.body);

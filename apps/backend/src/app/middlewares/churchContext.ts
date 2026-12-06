@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { Church } from '../modules/church/church.model';
 import { jwtHelper } from '../../helpers/jwtHelper';
 import config from '../../config';
+import { USER_ROLES } from '../../enums/user';
 
 // Extend Express Request interface locally or attach to req
 declare global {
@@ -23,6 +24,25 @@ export const churchContext = async (
   next: NextFunction
 ) => {
   try {
+    // 0. A church admin always works on their own church: a church id sent in
+    //    the header or query must not let them reach another church's data.
+    const bearer = req.headers.authorization;
+    if (bearer && bearer.startsWith('Bearer ')) {
+      try {
+        const decoded: any = jwtHelper.verifyToken(bearer.split(' ')[1], config.jwt.jwt_secret as string);
+        const ownChurch = decoded?.church?._id || decoded?.church;
+        if (
+          (decoded?.role === USER_ROLES.CHURCH_ADMIN || decoded?.role === USER_ROLES.ADMIN) &&
+          ownChurch && Types.ObjectId.isValid(ownChurch)
+        ) {
+          req.churchId = new Types.ObjectId(ownChurch);
+          return next();
+        }
+      } catch (e) {
+        // Invalid token: the auth middleware rejects it later
+      }
+    }
+
     const rawChurchId =
       (req.headers['x-church-id'] as string) ||
       (req.query.churchId as string) ||

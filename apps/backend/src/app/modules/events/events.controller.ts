@@ -108,7 +108,7 @@ const rsvpEvent = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createEvent = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await EventsService.createEvent(req.body);
@@ -152,7 +152,7 @@ const getCategories = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createCategory = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await EventsService.createCategory(req.body);

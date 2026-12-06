@@ -6,7 +6,7 @@ import { PrayerService } from './prayer.service';
 import { USER_ROLES } from '../../../enums/user';
 
 const createRequest = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await PrayerService.createRequest(req.body, req.user);

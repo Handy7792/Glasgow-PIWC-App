@@ -5,7 +5,7 @@ import { Server as IOServer } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import app from './app';
 import config from './config';
-import { seedSuperAdmin } from './DB/seedAdmin';
+import { seedChurchAdmin, seedSuperAdmin } from './DB/seedAdmin';
 import { seedApiCatalog } from './DB/seedApiCatalog';
 import { seedDefaultChurchAndMigrate } from './DB/seedDefaultChurchAndMigrate';
 import { socketHelper } from './helpers/socketHelper';
@@ -36,6 +36,9 @@ async function main() {
 
     //Seed Default Church (PIWC Stoneyburn) & Backfill Legacy Data
     await seedDefaultChurchAndMigrate();
+
+    //Seed the church admin from .env (needs the church to exist)
+    await seedChurchAdmin();
 
     //Seed API Catalog for automation & integrations
     await seedApiCatalog();

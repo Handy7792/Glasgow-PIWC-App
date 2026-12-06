@@ -91,7 +91,7 @@ const getReadStatus = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createDevotional = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await DevotionalsService.createDevotional(req.body);

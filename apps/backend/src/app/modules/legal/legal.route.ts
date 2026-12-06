@@ -9,19 +9,19 @@ const router = express.Router();
 
 router.get(
   '/admin/list',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.SUPER_ADMIN),
   LegalController.getAllLegalDocuments
 );
 
 router.get(
   '/admin/:type',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.SUPER_ADMIN),
   LegalController.getLegalDocumentAdmin
 );
 
 router.put(
   '/:type',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.SUPER_ADMIN),
   validateRequest(LegalValidation.upsertLegalZodSchema),
   LegalController.upsertLegalDocument
 );

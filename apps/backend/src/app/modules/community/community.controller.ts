@@ -31,7 +31,7 @@ const getGroupById = catchAsync(async (req: Request, res: Response) => {
 });
 
 const createGroup = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await CommunityService.createGroup(req.body);

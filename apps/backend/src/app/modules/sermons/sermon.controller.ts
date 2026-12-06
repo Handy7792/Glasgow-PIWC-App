@@ -8,7 +8,7 @@ import { SermonService } from './sermon.service';
 import { USER_ROLES } from '../../../enums/user';
 
 const createSermon = catchAsync(async (req: Request, res: Response) => {
-  if (req.churchId && !req.body.church) {
+  if (req.churchId && (!req.body.church || req.user?.role !== 'SUPER_ADMIN')) {
     req.body.church = req.churchId;
   }
   const result = await SermonService.createSermon(req.body);

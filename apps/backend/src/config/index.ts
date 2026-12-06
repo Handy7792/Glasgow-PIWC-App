@@ -48,5 +48,10 @@ export default {
     email: process.env.SUPER_ADMIN_EMAIL,
     password: process.env.SUPER_ADMIN_PASSWORD,
   },
+  church_admin: {
+    email: process.env.CHURCH_ADMIN_EMAIL,
+    password: process.env.CHURCH_ADMIN_PASSWORD,
+    church: process.env.CHURCH_ADMIN_CHURCH,
+  },
   youversion_api_key: process.env.YOUVERSION_API_KEY,
 };
