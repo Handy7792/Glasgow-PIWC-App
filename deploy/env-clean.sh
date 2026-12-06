@@ -44,3 +44,44 @@ tr -d '\r' < "$RAW" | awk '
 ' > "$OUT"
 
 echo "==> Wrote $(wc -l < "$OUT") variables to ${OUT} (deploy-only keys removed)"
+
+# --- Server database ------------------------------------------------------------
+# SERVER_DB_* never reach the app (dropped above as SERVER_ keys). They go to
+# state/db.env for mongo.sh, backup.sh and db-migrate.sh, together with the
+# Atlas URL (the migration source). Once the data is migrated (state/db-mode =
+# server) the app's DATABASE_URL points at the server database instead.
+STATE="$(cd "$(dirname "$OUT")" && pwd)/state"
+mkdir -p "$STATE"
+raw_get() { tr -d '\r' < "$RAW" | grep -E "^[[:space:]]*$1=" | tail -n 1 | cut -d= -f2- | sed -E "s/^[\"'](.*)[\"']$/\1/" || true; }
+DB_NAME="$(raw_get SERVER_DB_NAME)"; DB_USER="$(raw_get SERVER_DB_USER)"; DB_PASS="$(raw_get SERVER_DB_PASSWORD)"
+
+if [ -z "$DB_NAME" ] || [ -z "$DB_USER" ] || [ -z "$DB_PASS" ]; then
+  echo "==> SERVER_DB_NAME/USER/PASSWORD not all set: the server database is skipped; the app uses DATABASE_URL"
+  rm -f "${STATE}/db.env"
+  exit 0
+fi
+for v in "$DB_NAME" "$DB_USER" "$DB_PASS"; do
+  if ! [[ "$v" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "SERVER_DB_NAME, SERVER_DB_USER and SERVER_DB_PASSWORD may contain only letters, numbers, - and _" >&2
+    exit 1
+  fi
+done
+
+ATLAS_URL="$(grep -E '^DATABASE_URL=' "$OUT" | tail -n 1 | cut -d= -f2-)"
+{
+  echo "SERVER_DB_NAME=${DB_NAME}"
+  echo "SERVER_DB_USER=${DB_USER}"
+  echo "SERVER_DB_PASSWORD=${DB_PASS}"
+  printf 'ATLAS_URL=%q\n' "$ATLAS_URL"
+} > "${STATE}/db.env"
+
+if [ "$(cat "${STATE}/db-mode" 2>/dev/null)" = "server" ]; then
+  PROJECT_SLUG="$(basename "$(dirname "$STATE")")"; DEPLOY_BASE="$(dirname "$STATE")"
+  # shellcheck source=db-common.sh
+  . "$(dirname "$0")/db-common.sh"
+  load_db_env
+  set_env_value "$OUT" DATABASE_URL "$(app_url)"
+  echo "==> App uses the server database (${DB_NAME})"
+else
+  echo "==> App uses Atlas (DATABASE_URL); server database ready for migration"
+fi

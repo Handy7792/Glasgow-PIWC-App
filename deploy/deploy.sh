@@ -56,11 +56,16 @@ for svc in "${SERVICES[@]}"; do
   port="$(host_port "$svc" "$next")"
 
   echo "==> ${svc}: live=${live}, starting ${next} on 127.0.0.1:${port} (${IMAGE_TAG})"
-  docker pull -q "$image" >/dev/null
+  # A re-run from db-migrate.sh has no registry login: use the local copy.
+  docker pull -q "$image" >/dev/null 2>&1 || docker image inspect "$image" >/dev/null
   docker rm -f "$name" >/dev/null 2>&1 || true
 
   extra=()
   [ "$svc" = "api" ] && extra+=(-v "${PROJECT_SLUG}-uploads:/app/apps/backend/uploads")
+  # The API joins the private network that the server database lives on.
+  if [ "$svc" = "api" ] && docker network inspect "${PROJECT_SLUG}-net" >/dev/null 2>&1; then
+    extra+=(--network "${PROJECT_SLUG}-net")
+  fi
 
   # PORT is set per container: the shared .env has PORT=5000 (the backend's
   # port), which would otherwise make the Next.js sites listen on 5000 too.
@@ -117,6 +122,13 @@ fi
 trap - ERR
 
 for svc in "${SERVICES[@]}"; do echo "${NEW[$svc]}" > "${STATE}/${svc}.colour"; done
+
+# Remember this deploy so db-migrate.sh can restart the same version.
+( umask 077
+  for v in PROJECT_SLUG REGISTRY IMAGE_TAG ENV_FILE DOMAIN API_SUBDOMAIN ADMIN_SUBDOMAIN HAS_API HAS_ADMIN HAS_WEB; do
+    printf 'export %s=%q
+' "$v" "${!v}"
+  done ) > "${STATE}/last-deploy.env"
 
 # --- 4. Let in-flight requests finish, then retire the old colour -------------
 sleep 15
