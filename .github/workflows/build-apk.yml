@@ -52,6 +52,29 @@ jobs:
           flutter-version: "3.47.2"
           cache: true
 
+      # Caches Gradle downloads between runs.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Maven Central often answers GitHub runners with "429 Too Many Requests".
+      # Try Google's official Maven Central mirror first (the normal repositories
+      # stay as fallback); this applies to every Gradle build, Flutter's own too.
+      - name: Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories {
+              maven { url mirror }
+              gradlePluginPortal()
+            }
+          }
+          allprojects {
+            buildscript.repositories { maven { url mirror } }
+            repositories { maven { url mirror } }
+          }
+          EOF
+
       - name: Signing key (optional)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -77,7 +100,14 @@ jobs:
       - run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release
+        # Retries if a download from the network fails.
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --release && exit 0
+            echo "::warning::Build attempt $attempt failed; retrying in 60s"
+            sleep 60
+          done
+          exit 1
 
       - name: Name the APK
         run: |
