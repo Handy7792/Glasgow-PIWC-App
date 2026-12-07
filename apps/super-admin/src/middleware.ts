@@ -1,10 +1,18 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { churchSiteUrl } from './lib/portal-urls';
 
 export function middleware(request: NextRequest) {
   const superToken = request.cookies.get('super_token')?.value;
-  const churchToken = request.cookies.get('church_token')?.value || request.cookies.get('token')?.value;
   const { pathname, search } = request.nextUrl;
+  const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host;
+  // This site is for the platform super admin only; church admins sign in on
+  // the church site. /church/... pages here are the super admin managing a church.
+  const toChurchSite = (path: string) => NextResponse.redirect(`${churchSiteUrl(host)}${path}${search}`);
+
+  if (pathname === '/') {
+    return NextResponse.redirect(new URL('/admin', request.url));
+  }
 
   // 1. Alias redirects for root /church and /charch
   if (pathname === '/church' || pathname === '/church/' || pathname === '/charch' || pathname === '/charch/') {
@@ -13,11 +21,11 @@ export function middleware(request: NextRequest) {
 
   // 2. Legacy root redirects to new namespaced structure
   if (pathname === '/login') {
-    return NextResponse.redirect(new URL('/church/login', request.url));
+    return NextResponse.redirect(new URL('/admin/login', request.url));
   }
 
   if (pathname === '/dashboard' || pathname === '/dashboard/') {
-    return NextResponse.redirect(new URL(`/church/dashboard${search}`, request.url));
+    return NextResponse.redirect(new URL(`/admin${search}`, request.url));
   }
 
   // Legacy church feature routes -> redirect to /church/...
@@ -59,11 +67,7 @@ export function middleware(request: NextRequest) {
 
   // Legacy /api-keys routing
   if (pathname === '/api-keys' || pathname.startsWith('/api-keys/')) {
-    if (superToken && !churchToken) {
-      return NextResponse.redirect(new URL(`/admin${pathname}${search}`, request.url));
-    } else {
-      return NextResponse.redirect(new URL(`/church${pathname}${search}`, request.url));
-    }
+    return NextResponse.redirect(new URL(`/admin${pathname}${search}`, request.url));
   }
 
   // 3. Super Admin Route Protection (/admin/...)
@@ -84,17 +88,13 @@ export function middleware(request: NextRequest) {
   // 4. Church Admin Route Protection (/church/... and /charch/...)
   const isChurchLogin = pathname === '/church/login' || pathname === '/charch/login';
   if (isChurchLogin) {
-    if (churchToken) {
-      return NextResponse.redirect(new URL('/church/dashboard', request.url));
-    }
-    return NextResponse.next();
+    return toChurchSite('/church/login');
   }
 
   const isChurchRoute = pathname.startsWith('/church') || pathname.startsWith('/charch');
   if (isChurchRoute) {
-    // Accessible by Church Admin (churchToken) or Super Admin impersonating a church (superToken)
-    if (!churchToken && !superToken) {
-      return NextResponse.redirect(new URL('/church/login', request.url));
+    if (!superToken) {
+      return NextResponse.redirect(new URL('/admin/login', request.url));
     }
     return NextResponse.next();
   }
@@ -104,6 +104,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
     '/admin/:path*',
     '/church/:path*',
     '/charch/:path*',

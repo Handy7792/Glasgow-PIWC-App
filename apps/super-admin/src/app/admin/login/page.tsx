@@ -2,9 +2,9 @@
 
 import React, { useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { apiFetch } from "@/lib/api"
+import { churchSiteUrl } from "@/lib/portal-urls"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,7 +24,6 @@ import {
 } from "lucide-react"
 
 export default function SuperAdminLoginPage() {
-  const router = useRouter()
   const { login } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -128,13 +127,13 @@ export default function SuperAdminLoginPage() {
                 <AlertCircle className="size-4 text-red-400 shrink-0 mt-0.5" />
                 <span className="leading-snug">{errorMsg}</span>
               </div>
-              {errorMsg.includes("Church Portal") && (
+              {errorMsg.includes("Church Admin Portal") && (
                 <div className="pt-2 border-t border-red-500/20 flex justify-end">
                   <Button
                     size="sm"
                     variant="outline"
                     className="h-7 text-xs border-red-500/40 bg-red-900/30 text-white hover:bg-red-900/60"
-                    onClick={() => router.push("/church/login")}
+                    onClick={() => { window.location.href = `${churchSiteUrl(window.location.host)}/church/login` }}
                   >
                     Go to Church Admin Login <ArrowRight className="size-3 ml-1" />
                   </Button>

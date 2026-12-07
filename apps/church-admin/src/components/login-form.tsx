@@ -11,6 +11,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
 import { apiFetch } from "@/lib/api"
+import { superAdminSiteUrl } from "@/lib/portal-urls"
 import { toast } from "sonner"
 import { Church } from "lucide-react"
 
@@ -46,7 +47,7 @@ export function LoginForm({
       // Strict portal check: Only CHURCH_ADMIN or ADMIN allowed on the Church Portal
       if (user.role === "SUPER_ADMIN") {
         throw new Error(
-          "Super Administrator account detected! Please sign in through the Platform Super Admin Portal at /admin/login."
+          `This is the super admin account. Please sign in at ${superAdminSiteUrl(window.location.host)}`
         )
       }
 

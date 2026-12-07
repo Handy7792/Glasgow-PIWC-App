@@ -213,8 +213,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         ? "/logo.png"
         : (activeUser as any)?.church?.logo_url || "/logo.png"
 
-  // Super Admin app always renders platform administration navigation
-  const navItems = superAdminNav
+  // Platform menu, or the church's menu while the super admin manages a church
+  const navItems = isManagingChurch ? churchAdminNav : superAdminNav
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
