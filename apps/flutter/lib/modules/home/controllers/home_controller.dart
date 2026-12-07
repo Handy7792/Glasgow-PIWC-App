@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
+import 'package:handy/data/models/watch_live_models.dart';
 import 'package:handy/data/models/events_model.dart';
 import 'package:handy/data/models/home_model.dart';
 import 'package:handy/data/models/contact_mission_model.dart';
@@ -27,6 +30,73 @@ class HomeController extends GetxController {
 
   final isLoadingDevotional = false.obs;
 
+  /// YouTube live status (drives the "Live now" card).
+  final youtubeStatus = Rxn<YoutubeStatusModel>();
+
+  /// Ticks every 30s so the countdown and live state stay current.
+  final now = DateTime.now().obs;
+  Timer? _clock;
+
+  /// Sunday service start/end as minutes after midnight, from the church's
+  /// schedule ("10:00,12:30"). Null when the church has not set a time.
+  ({int start, int end})? get serviceMinutes {
+    final schedule = contactMission.value?.sundayService;
+    if (schedule == null || schedule.trim().isEmpty) return null;
+    final times = schedule
+        .split(',')
+        .map((t) => _parseMinutes(t.trim()))
+        .whereType<int>()
+        .toList();
+    if (times.isEmpty) return null;
+    final start = times.first;
+    final end = times.length > 1 && times[1] > start ? times[1] : start + 150;
+    return (start: start, end: end);
+  }
+
+  static int? _parseMinutes(String t) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})\s*([aApP][mM])?$').firstMatch(t);
+    if (m == null) return null;
+    var hour = int.parse(m.group(1)!);
+    final minute = int.parse(m.group(2)!);
+    final period = m.group(3)?.toLowerCase();
+    if (period == 'pm' && hour < 12) hour += 12;
+    if (period == 'am' && hour == 12) hour = 0;
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
+
+  /// Start of this Sunday's service, or next Sunday's once today's has ended.
+  DateTime? get nextServiceStart {
+    final mins = serviceMinutes;
+    if (mins == null) return null;
+    final n = now.value;
+    final today = DateTime(n.year, n.month, n.day);
+    var day = today.add(Duration(days: (DateTime.sunday - n.weekday) % 7));
+    var start = day.add(Duration(minutes: mins.start));
+    if (!n.isBefore(day.add(Duration(minutes: mins.end)))) {
+      day = day.add(const Duration(days: 7));
+      start = day.add(Duration(minutes: mins.start));
+    }
+    return start;
+  }
+
+  DateTime? get nextServiceEnd {
+    final mins = serviceMinutes;
+    final start = nextServiceStart;
+    if (mins == null || start == null) return null;
+    return start.add(Duration(minutes: mins.end - mins.start));
+  }
+
+  /// Live when YouTube says so, or during the Sunday service hours.
+  bool get isServiceLive {
+    if (youtubeStatus.value?.isLive == true) return true;
+    final start = nextServiceStart;
+    final end = nextServiceEnd;
+    if (start == null || end == null) return false;
+    final n = now.value;
+    return !n.isBefore(start) && n.isBefore(end);
+  }
+
   String get formattedSundayService {
     final schedule = contactMission.value?.sundayService;
     if (schedule == null || schedule.isEmpty) {
@@ -54,7 +124,9 @@ class HomeController extends GetxController {
     fetchLatestSermon();
     fetchLatestEvents();
     fetchContactAndMission();
-    
+    fetchLiveStatus();
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) => now.value = DateTime.now());
+
     // Only fetch user-specific data if logged in
     if (Get.find<AuthService>().isLoggedIn.value) {
       fetchDevotionalSummary();
@@ -67,6 +139,26 @@ class HomeController extends GetxController {
         });
       }
     } catch (_) {}
+  }
+
+  @override
+  void onClose() {
+    _clock?.cancel();
+    super.onClose();
+  }
+
+  Future<void> fetchLiveStatus() async {
+    try {
+      final response = await apiClient.getData(ApiConstants.youtubeStatus);
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.data['data'] is Map) {
+        youtubeStatus.value = YoutubeStatusModel.fromJson(
+          Map<String, dynamic>.from(response.data['data']),
+        );
+      }
+    } catch (e) {
+      Helpers.showDebugLog('Error fetching live status: $e');
+    }
   }
 
   Future<void> fetchDevotionalSummary() async {
@@ -163,6 +255,8 @@ class HomeController extends GetxController {
     await fetchLatestSermon();
     await fetchLatestEvents();
     await fetchContactAndMission();
+    await fetchLiveStatus();
+    now.value = DateTime.now();
     if (Get.find<AuthService>().isLoggedIn.value) {
       await fetchDevotionalSummary();
     }

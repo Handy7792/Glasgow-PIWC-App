@@ -1,306 +1,126 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:handy/config/themes/app_theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import 'package:handy/config/constants/api_constants.dart';
+import 'package:handy/data/models/events_model.dart';
 import 'package:handy/data/models/home_model.dart';
 import '../../../config/constants/image_paths.dart';
 import '../../../config/routes/app_pages.dart';
-import '../controllers/home_controller.dart';
-import '../../bottom_nab_bar/controllers/bottom_nab_bar.dart';
-import 'package:handy/core/widgets/cards/event_card.dart';
-import 'package:handy/data/models/events_model.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/church_service.dart';
-import '../../church_picker/views/church_picker_view.dart';
-import '../../../core/widgets/shimmers/shimmer_helper.dart';
-import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
+import '../../../core/utils/helpers.dart';
 import '../../../core/widgets/shimmers/event_card_shimmer.dart';
-import 'package:handy/config/constants/api_constants.dart';
+import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
+import '../../bottom_nab_bar/controllers/bottom_nab_bar.dart';
+import '../../church_picker/views/church_picker_view.dart';
+import '../controllers/home_controller.dart';
+import 'verse_of_the_day.dart';
 
-// ignore: unused_element
-class _QuickAccessItem {
-  final VoidCallback onTap;
-  final IconData icon;
-  final String title;
-  final Gradient gradient;
+/// Colours of the home screen, for light and dark mode.
+class HomePalette {
+  final bool dark;
+  const HomePalette(this.dark);
 
-  _QuickAccessItem({
-    required this.onTap,
-    required this.icon,
-    required this.title,
-    required this.gradient,
-  });
+  static HomePalette of(BuildContext context) =>
+      HomePalette(Theme.of(context).brightness == Brightness.dark);
+
+  static const navy = Color(0xFF0B1150);
+  static const yellow = Color(0xFFF5C518);
+  static const blueTop = Color(0xFF2343B8);
+  static const blueBottom = Color(0xFF14257E);
+  static const redTop = Color(0xFFD7322E);
+  static const redBottom = Color(0xFF981B1E);
+
+  Color get background => dark ? const Color(0xFF060A2C) : const Color(0xFFF2F3F9);
+  Color get card => dark ? const Color(0xFF111A4B) : Colors.white;
+  Color get border => dark ? const Color(0xFF243071) : const Color(0xFFE4E6F0);
+  Color get text => dark ? Colors.white : const Color(0xFF0E1330);
+  Color get muted => dark ? const Color(0xFFA9B1D8) : const Color(0xFF5E6583);
+  Color get link => dark ? const Color(0xFFB9C3FF) : const Color(0xFF2A3C9E);
+  Color get gold => dark ? yellow : const Color(0xFF8A6A00);
+  Color get verse => dark ? Colors.white : const Color(0xFF141B5C);
+  Color get iconBg => dark ? const Color(0xFF1D2864) : const Color(0xFFE7EAFA);
+  Color get iconFg => dark ? const Color(0xFFB9C3FF) : const Color(0xFF1E2A78);
+  Color get giveBg => dark ? const Color(0xFF3B3212) : const Color(0xFFFFF2C2);
+  Color get giveFg => dark ? yellow : const Color(0xFF8A6A00);
+  Color get dateBadge => dark ? const Color(0xFF0A1046) : navy;
+  List<BoxShadow> get shadow => dark
+      ? const []
+      : [
+          BoxShadow(
+            color: const Color(0xFF1E2A78).withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ];
 }
+
+TextStyle _serif({double? size, Color? color, FontStyle? style, FontWeight weight = FontWeight.w600, double? height}) =>
+    GoogleFonts.cormorantGaramond(
+      fontSize: size,
+      color: color,
+      fontStyle: style,
+      fontWeight: weight,
+      height: height,
+    );
+
+TextStyle _sans({double? size, Color? color, FontWeight weight = FontWeight.w500, double? height}) =>
+    GoogleFonts.manrope(fontSize: size, color: color, fontWeight: weight, height: height);
+
+/// "10:00am" style time.
+String _clock(DateTime t) => DateFormat('h:mma').format(t).toLowerCase();
 
 class HomeView extends GetView<HomeController> {
   const HomeView({super.key});
 
+  BottomNavBarController get _nav => Get.find<BottomNavBarController>();
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: controller.refreshHome,
-        color: AppTheme.primaryColor,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w),
+    final p = HomePalette.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: p.background,
+        body: RefreshIndicator(
+          onRefresh: controller.refreshHome,
+          color: HomePalette.navy,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 70.h),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        // Dynamic Church Logo & Quick Switcher
-                        Expanded(
-                          child: Obx(() {
-                            final churchService = Get.find<ChurchService>();
-                            final church = churchService.activeChurch;
-                            final churchName = church?.name ?? 'PIWC Stoneyburn';
-                            final logoUrl = church?.logoUrl;
-                            final subtitle = (church?.city != null && church!.city!.isNotEmpty)
-                                ? '${church.city}, ${church.country ?? "UK"}'
-                                : 'The Church of Pentecost - UK';
-
-                            return InkWell(
-                              onTap: () => ChurchPickerView.showModal(context),
-                              borderRadius: BorderRadius.circular(12.r),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 48.w,
-                                    height: 48.w,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Theme.of(context).brightness == Brightness.dark
-                                          ? AppTheme.backgroundColor
-                                          : AppTheme.white,
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.08),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: ClipOval(
-                                      child: (logoUrl != null && logoUrl.isNotEmpty)
-                                          ? CachedNetworkImage(
-                                              imageUrl: logoUrl,
-                                              fit: BoxFit.cover,
-                                              placeholder: (context, url) =>
-                                                  const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                              errorWidget: (context, url, error) => Image.asset(
-                                                ImagePaths.appLogo,
-                                                fit: BoxFit.cover,
-                                              ),
-                                            )
-                                          : Image.asset(
-                                              ImagePaths.appLogo,
-                                              fit: BoxFit.cover,
-                                            ),
-                                    ),
-                                  ),
-                                  SizedBox(width: 10.w),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Flexible(
-                                              child: Text(
-                                                churchName,
-                                                style: TextStyle(
-                                                  color: Theme.of(context).brightness == Brightness.dark
-                                                      ? AppTheme.white
-                                                      : AppTheme.black,
-                                                  fontSize: 16.sp,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            SizedBox(width: 2.w),
-                                            Icon(
-                                              Icons.keyboard_arrow_down_rounded,
-                                              size: 18.w,
-                                              color: AppTheme.warningColor,
-                                            ),
-                                          ],
-                                        ),
-                                        Text(
-                                          subtitle,
-                                          style: TextStyle(
-                                            color: AppTheme.warningColor,
-                                            fontSize: 11.sp,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                        SizedBox(width: 8.w),
-                        // Action Icons
-                        GestureDetector(
-                          onTap: () => Get.toNamed(AppRoutes.NOTIFICATION),
-                          child: Icon(
-                            Icons.notifications,
-                            color: AppTheme.warningColor,
-                            size: 24.w,
-                          ),
-                        ),
-                        SizedBox(width: 16.w),
-                        GestureDetector(
-                          onTap: () {
-                            final authService = Get.find<AuthService>();
-                            if (authService.isLoggedIn.value ||
-                                authService.currentUser.value != null) {
-                              Get.find<BottomNavBarController>().goToProfile();
-                            } else {
-                              Get.toNamed(AppRoutes.LOGIN);
-                            }
-                          },
-                          child: Container(
-                            width: 40.w,
-                            height: 40.w,
-                            decoration: const BoxDecoration(
-                              color: AppTheme.warningColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.person,
-                              color: AppTheme.darkNavy,
-                              size: 24.w,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 18.h),
-                    Text(
-                      ' Welcome, Beloved 🙏',
-                      style: TextStyle(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppTheme.white
-                            : AppTheme.black,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 20.h),
-                _buildDailyDevotionalCard(),
-                SizedBox(height: 16.h),
-                _buildNextServiceCard(),
-                SizedBox(height: 16.h),
-                _buildWatchLiveCard(),
-                SizedBox(height: 32.h),
-                Text(
-                  'Quick Access',
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppTheme.white
-                        : AppTheme.black,
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
+                _buildHeaderAndService(context, p),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 18.h),
+                      _buildVerseCard(p),
+                      SizedBox(height: 28.h),
+                      _sectionTitle(p, 'Quick access'),
+                      SizedBox(height: 14.h),
+                      _buildQuickAccess(p),
+                      SizedBox(height: 28.h),
+                      _sectionTitle(p, 'Latest sermon', action: 'See all', onTap: () => _nav.changeTab(1)),
+                      SizedBox(height: 14.h),
+                      _buildLatestSermon(p),
+                      SizedBox(height: 28.h),
+                      _sectionTitle(p, 'Coming up', action: 'All events', onTap: () => _nav.changeTab(3)),
+                      SizedBox(height: 14.h),
+                      _buildEvents(p),
+                      SizedBox(height: 32.h),
+                    ],
                   ),
                 ),
-                SizedBox(height: 16.h),
-                _buildQuickAccessGrid(context),
-                SizedBox(height: 32.h),
-                _buildSectionHeader(
-                  context,
-                  'Latest Sermon',
-                  onSeeAllTap: () =>
-                      Get.find<BottomNavBarController>().changeTab(1),
-                ),
-                SizedBox(height: 16.h),
-                Obx(() {
-                  if (controller.isLoadingSermon.value &&
-                      controller.latestSermon.value == null) {
-                    return const SermonCardShimmer();
-                  }
-                  if (controller.latestSermon.value == null) {
-                    return Center(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20.h),
-                        child: Text(
-                          'No latest sermon available',
-                          style: TextStyle(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.white
-                                : AppTheme.black,
-                            fontSize: 14.sp,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return _buildLatestSermonCard(controller.latestSermon.value!);
-                }),
-                SizedBox(height: 32.h),
-                _buildSectionHeader(
-                  context,
-                  'Events',
-                  onSeeAllTap: () =>
-                      Get.find<BottomNavBarController>().changeTab(3),
-                ),
-                SizedBox(height: 16.h),
-                Obx(() {
-                  if (controller.isLoadingEvents.value &&
-                      controller.latestEvents.isEmpty) {
-                    return Column(
-                      children: List.generate(
-                        2,
-                        (index) => const EventCardShimmer(),
-                      ),
-                    );
-                  }
-                  if (controller.latestEvents.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20.h),
-                        child: Text(
-                          'No upcoming events',
-                          style: TextStyle(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.white
-                                : AppTheme.black,
-                            fontSize: 14.sp,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return Column(
-                    children: controller.latestEvents.map<Widget>((
-                      EventModel event,
-                    ) {
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 16.h),
-                        child: EventCard(event: event),
-                      );
-                    }).toList(),
-                  );
-                }),
-                SizedBox(height: 28.h),
               ],
             ),
           ),
@@ -309,554 +129,781 @@ class HomeView extends GetView<HomeController> {
     );
   }
 
-  Widget _buildDailyDevotionalCard() {
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.DEVOTIONALS),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(20.w),
-        decoration: BoxDecoration(
-          color: AppTheme.primaryColor,
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30.w,
-                      height: 30.w,
-                      decoration: BoxDecoration(
-                        color: AppTheme.white.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        Icons.bolt,
-                        color: AppTheme.warningColor,
-                        size: 16.sp,
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'Daily Devotionals',
-                      style: TextStyle(
-                        color: AppTheme.white.withValues(alpha: 0.8),
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  'Your Weekly\nProgress',
-                  style: TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ),
-            Obx(() {
-              final progress = controller.devotionalProgress.value;
-              final isLoading = controller.isLoadingDevotional.value;
+  // ---------------------------------------------------------------- header
 
-              if (isLoading) {
-                return ShimmerHelper(
-                  child: ShimmerContainer(
-                    width: 80.w,
-                    height: 80.w,
-                    shape: BoxShape.circle,
-                  ),
-                );
-              }
-
-              return Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 80.w,
-                    height: 80.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppTheme.white.withValues(alpha: 0.5),
-                        width: 8.w,
-                      ),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
+  /// Navy header with greeting; the service card overlaps its bottom edge.
+  Widget _buildHeaderAndService(BuildContext context, HomePalette p) {
+    return Stack(
+      children: [
+        // Navy background: covers everything except the lower part of the card.
+        Positioned.fill(
+          child: Column(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(36.r)),
+                  child: Stack(
                     children: [
-                      Text(
-                        '$progress/7',
-                        style: TextStyle(
-                          color: AppTheme.white,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        'day',
-                        style: TextStyle(
-                          color: AppTheme.white.withValues(alpha: 0.8),
-                          fontSize: 10.sp,
+                      Container(color: HomePalette.navy),
+                      Positioned(
+                        top: -90.w,
+                        right: -130.w,
+                        child: Container(
+                          width: 320.w,
+                          height: 320.w,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.07),
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              );
-            }),
-          ],
+                ),
+              ),
+              SizedBox(height: 150.h),
+            ],
+          ),
         ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20.w, MediaQuery.of(context).padding.top + 16.h, 20.w, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildTopBar(context),
+              SizedBox(height: 26.h),
+              _buildGreeting(),
+              SizedBox(height: 22.h),
+              _buildServiceCard(p),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Obx(() {
+            final church = Get.find<ChurchService>().activeChurch;
+            final name = church?.name ?? 'PIWC Stoneyburn';
+            final logoUrl = church?.logoUrl;
+            return InkWell(
+              onTap: () => ChurchPickerView.showModal(context),
+              borderRadius: BorderRadius.circular(12.r),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44.w,
+                    height: 44.w,
+                    padding: EdgeInsets.all(2.w),
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                    child: ClipOval(
+                      child: (logoUrl != null && logoUrl.isNotEmpty)
+                          ? CachedNetworkImage(
+                              imageUrl: logoUrl,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
+                            )
+                          : Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _sans(size: 16.sp, color: Colors.white, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          'The Church of Pentecost UK',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _sans(size: 12.sp, color: Colors.white.withValues(alpha: 0.75)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+        SizedBox(width: 12.w),
+        Semantics(
+          button: true,
+          label: 'Notifications',
+          child: InkWell(
+            onTap: () => Get.toNamed(AppRoutes.NOTIFICATION),
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 46.w,
+              height: 46.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.10),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+              ),
+              child: Icon(Icons.notifications_none_rounded, color: Colors.white, size: 22.w),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGreeting() {
+    return Obx(() {
+      final n = controller.now.value;
+      final auth = Get.find<AuthService>();
+      final loggedIn = auth.isLoggedIn.value;
+      final fullName = auth.currentUser.value?.name?.trim() ?? '';
+      final firstName = fullName.isEmpty ? 'Beloved' : fullName.split(RegExp(r'\s+')).first;
+      final greeting = n.hour < 12
+          ? 'Good morning,'
+          : n.hour < 17
+              ? 'Good afternoon,'
+              : 'Good evening,';
+
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  DateFormat('EEEE d MMMM').format(n),
+                  style: _sans(size: 14.sp, color: Colors.white.withValues(alpha: 0.75), weight: FontWeight.w400),
+                ),
+                SizedBox(height: 4.h),
+                Text(greeting, style: _serif(size: 40.sp, color: Colors.white, height: 1.05)),
+                Text(
+                  firstName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _serif(size: 40.sp, color: HomePalette.yellow, style: FontStyle.italic, height: 1.1),
+                ),
+              ],
+            ),
+          ),
+          if (loggedIn) _buildWeekRing(),
+        ],
+      );
+    });
+  }
+
+  /// Devotionals read this week, as a ring ("3/7 this week").
+  Widget _buildWeekRing() {
+    return Semantics(
+      button: true,
+      label: 'Devotionals this week',
+      child: GestureDetector(
+        onTap: () => Get.toNamed(AppRoutes.DEVOTIONALS),
+        child: Obx(() {
+          final progress = controller.devotionalProgress.value.clamp(0, 7);
+          return SizedBox(
+            width: 78.w,
+            height: 78.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: progress / 7,
+                    strokeWidth: 7.w,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
+                    valueColor: const AlwaysStoppedAnimation(HomePalette.yellow),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('$progress/7', style: _sans(size: 17.sp, color: Colors.white, weight: FontWeight.w800)),
+                    Text('this week', style: _sans(size: 9.sp, color: Colors.white.withValues(alpha: 0.75))),
+                  ],
+                ),
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
 
-  Widget _buildNextServiceCard() {
+  // ---------------------------------------------------------- service card
+
+  Widget _buildServiceCard(HomePalette p) {
     return Obx(() {
-      final scheduleText = controller.formattedSundayService;
+      final live = controller.isServiceLive;
+      final start = controller.nextServiceStart;
+      final end = controller.nextServiceEnd;
+      final address = controller.contactMission.value?.address?.trim() ?? '';
+      final n = controller.now.value;
 
       return Container(
         width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
         decoration: BoxDecoration(
-          color: AppTheme.warningColor,
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 50.w,
-              height: 50.w,
-              decoration: BoxDecoration(
-                color: AppTheme.black.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16.r),
-              ),
-              child: Icon(
-                Icons.access_time_filled,
-                color: AppTheme.deepBlackBlue.withValues(alpha: 0.7),
-                size: 26.w,
-              ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'NEXT SERVICE',
-                    style: TextStyle(
-                      color: AppTheme.deepBlackBlue.withValues(alpha: 0.6),
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    'Sunday Worship',
-                    style: TextStyle(
-                      color: AppTheme.deepBlackBlue,
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    scheduleText,
-                    style: TextStyle(
-                      color: AppTheme.deepBlackBlue.withValues(alpha: 0.8),
-                      fontSize: 9.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            GestureDetector(
-              onTap: () => Get.find<BottomNavBarController>().changeTab(1),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor,
-                  borderRadius: BorderRadius.circular(24.r),
-                ),
-                child: Text(
-                  'Details',
-                  style: TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+          borderRadius: BorderRadius.circular(28.r),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: live
+                ? const [HomePalette.redTop, HomePalette.redBottom]
+                : const [HomePalette.blueTop, HomePalette.blueBottom],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (live ? HomePalette.redBottom : HomePalette.blueBottom).withValues(alpha: 0.35),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28.r),
+          child: Stack(
+            children: [
+              if (live)
+                Positioned(
+                  right: -70.w,
+                  bottom: -90.w,
+                  child: Container(
+                    width: 240.w,
+                    height: 240.w,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFFFF7A2F).withValues(alpha: 0.25),
+                    ),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.all(22.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        live ? _livePill() : _pill(_dayLabel(start, n)),
+                        const Spacer(),
+                        Flexible(
+                          child: Text(
+                            live
+                                ? (start != null && !n.isBefore(start) ? 'Started ${_clock(start)}' : 'Streaming now')
+                                : (start != null ? 'Starts in ${_countdown(start, n)}' : ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _sans(size: 13.sp, color: Colors.white.withValues(alpha: 0.85)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      'Sunday Worship Service',
+                      style: _serif(size: 31.sp, color: Colors.white, height: 1.1),
+                    ),
+                    SizedBox(height: 6.h),
+                    Text(
+                      live
+                          ? 'Join us online, or come and worship with us in person'
+                          : [
+                              if (start != null && end != null) '${_clock(start)} to ${_clock(end)}',
+                              if (address.isNotEmpty) address,
+                            ].join(', '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _sans(size: 14.sp, color: Colors.white.withValues(alpha: 0.85), weight: FontWeight.w400),
+                    ),
+                    SizedBox(height: 18.h),
+                    Row(
+                      children: live
+                          ? [
+                              Expanded(
+                                child: _cardButton(
+                                  label: 'Watch Live',
+                                  icon: Icons.play_arrow_rounded,
+                                  background: Colors.white,
+                                  foreground: HomePalette.redBottom,
+                                  onTap: () => Get.toNamed(AppRoutes.WATCH_LIVE),
+                                ),
+                              ),
+                              if (address.isNotEmpty) ...[
+                                SizedBox(width: 12.w),
+                                Expanded(
+                                  child: _cardButton(
+                                    label: 'Directions',
+                                    background: HomePalette.yellow,
+                                    foreground: HomePalette.navy,
+                                    onTap: () => _openDirections(address),
+                                  ),
+                                ),
+                              ],
+                            ]
+                          : [
+                              if (start != null && end != null)
+                                Expanded(
+                                  child: _cardButton(
+                                    label: 'Add to calendar',
+                                    background: HomePalette.yellow,
+                                    foreground: HomePalette.navy,
+                                    onTap: () => _addToCalendar(start, end, address),
+                                  ),
+                                ),
+                              if (start != null && end != null && address.isNotEmpty) SizedBox(width: 12.w),
+                              if (address.isNotEmpty)
+                                Expanded(
+                                  child: _cardButton(
+                                    label: 'Directions',
+                                    background: Colors.white.withValues(alpha: 0.10),
+                                    foreground: Colors.white,
+                                    borderColor: Colors.white.withValues(alpha: 0.30),
+                                    onTap: () => _openDirections(address),
+                                  ),
+                                ),
+                            ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       );
     });
   }
 
-  Widget _buildWatchLiveCard() {
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.WATCH_LIVE),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(20.w),
-        decoration: BoxDecoration(
-          color: AppTheme.watchLiveColor,
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 50.w,
-              height: 50.w,
-              decoration: BoxDecoration(
-                color: AppTheme.white.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Container(
-                  width: 16.w,
-                  height: 16.w,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.white,
-                    shape: BoxShape.circle,
-                  ),
+  String _dayLabel(DateTime? start, DateTime n) {
+    if (start == null) return 'Every Sunday';
+    final today = DateTime(n.year, n.month, n.day);
+    final days = DateTime(start.year, start.month, start.day).difference(today).inDays;
+    if (days == 0) return 'Today';
+    if (days == 1) return 'Tomorrow';
+    return 'This Sunday';
+  }
+
+  String _countdown(DateTime start, DateTime n) {
+    final d = start.difference(n);
+    if (d.inMinutes < 1) return 'less than a minute';
+    if (d.inDays >= 1) return '${d.inDays}d ${d.inHours % 24}h';
+    if (d.inHours >= 1) return '${d.inHours}h ${d.inMinutes % 60}m';
+    return '${d.inMinutes}m';
+  }
+
+  Widget _pill(String label) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(color: HomePalette.yellow, borderRadius: BorderRadius.circular(20.r)),
+      child: Text(label, style: _sans(size: 13.sp, color: HomePalette.navy, weight: FontWeight.w700)),
+    );
+  }
+
+  Widget _livePill() {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20.r)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8.w,
+            height: 8.w,
+            decoration: const BoxDecoration(color: HomePalette.redTop, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 6.w),
+          Text('Live now', style: _sans(size: 13.sp, color: HomePalette.redBottom, weight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  Widget _cardButton({
+    required String label,
+    required Color background,
+    required Color foreground,
+    required VoidCallback onTap,
+    IconData? icon,
+    Color? borderColor,
+  }) {
+    return Material(
+      color: background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        side: borderColor != null ? BorderSide(color: borderColor) : BorderSide.none,
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14.r),
+        child: SizedBox(
+          height: 52.h,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: foreground, size: 22.w),
+                SizedBox(width: 6.w),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _sans(size: 15.sp, color: foreground, weight: FontWeight.w700),
                 ),
               ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Watch Live',
-                    style: TextStyle(
-                      color: AppTheme.white,
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    'Join Sunday service on YouTube or\nFacebook',
-                    style: TextStyle(
-                      color: AppTheme.white.withValues(alpha: 0.9),
-                      fontSize: 12.sp,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, color: AppTheme.white, size: 16.w),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildQuickAccessGrid(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildQuickAccessItem(
-              context,
-              Icons.video_library_rounded,
-              'Sermons',
-              [AppTheme.brightBlue, AppTheme.brightBlueDark],
-              onTap: () => Get.find<BottomNavBarController>().changeTab(1),
-            ),
-            _buildQuickAccessItem(
-              context,
-              Icons.favorite,
-              'Give',
-              [AppTheme.lightRed, AppTheme.standardRed],
-              onTap: () => Get.find<BottomNavBarController>().changeTab(2),
-            ),
-            _buildQuickAccessItem(
-              context,
-              Icons.volunteer_activism,
-              'Prayer',
-              [AppTheme.lightPurple, AppTheme.standardPurple],
-              onTap: () => Get.toNamed(AppRoutes.PRAYER_WALL),
-            ),
-            _buildQuickAccessItem(
-              context,
-              Icons.groups,
-              'Community',
-              [AppTheme.lightTeal, AppTheme.standardTeal],
-              onTap: () => Get.toNamed(AppRoutes.COMMUNITY),
-            ),
-          ],
-        ),
-        SizedBox(height: 24.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildQuickAccessItem(
-              context,
-              Icons.event,
-              'Events',
-              [AppTheme.lightGreen, AppTheme.standardGreen],
-              onTap: () => Get.find<BottomNavBarController>().changeTab(3),
-            ),
-            _buildQuickAccessItem(
-              context,
-              Icons.menu_book,
-              'Devotionals',
-              [AppTheme.standardOrange, AppTheme.darkOrange],
-              onTap: () => Get.toNamed(AppRoutes.DEVOTIONALS),
-            ),
-            _buildQuickAccessItem(context, Icons.book, 'Bible', [
-              AppTheme.teal400,
-              AppTheme.darkTeal,
-            ], onTap: () => Get.toNamed(AppRoutes.BIBLE)),
-            _buildQuickAccessItem(
-              context,
-              Icons.videocam,
-              'Watch Live',
-              [AppTheme.lightDeepOrange, AppTheme.darkDeepOrange],
-              onTap: () => Get.toNamed(AppRoutes.WATCH_LIVE),
-            ),
-          ],
-        ),
-      ],
-    );
+  Future<void> _openDirections(String address) async {
+    final uri = Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': address});
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        Helpers.showError('Could not open maps');
+      }
+    } catch (_) {
+      Helpers.showError('Could not open maps');
+    }
   }
 
-  Widget _buildQuickAccessItem(
-    BuildContext context,
-    IconData icon,
-    String title,
-    List<Color> gradientColors, {
-    VoidCallback? onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 85.w, // Match more_view width wrapper
-        child: Column(
-          children: [
-            Container(
-              width: 65.w,
-              height: 65.w,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: gradientColors,
+  void _addToCalendar(DateTime start, DateTime end, String address) {
+    try {
+      final church = Get.find<ChurchService>().activeChurch?.name ?? 'PIWC Stoneyburn';
+      Add2Calendar.addEvent2Cal(Event(
+        title: 'Sunday Worship Service',
+        description: church,
+        location: address,
+        startDate: start,
+        endDate: end,
+      ));
+    } catch (e) {
+      Helpers.showDebugLog('Error adding to calendar: $e');
+      Helpers.showError('Failed to add to calendar');
+    }
+  }
+
+  // ------------------------------------------------------------ verse card
+
+  Widget _buildVerseCard(HomePalette p) {
+    final verse = VerseOfTheDay.today();
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(22.w, 20.w, 22.w, 18.w),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: p.border),
+        boxShadow: p.shadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Verse of the day', style: _sans(size: 13.sp, color: p.gold, weight: FontWeight.w600)),
+          SizedBox(height: 8.h),
+          Text(
+            verse.text,
+            style: _serif(size: 25.sp, color: p.verse, style: FontStyle.italic, weight: FontWeight.w500, height: 1.3),
+          ),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Expanded(
+                child: Text(verse.reference, style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w600)),
+              ),
+              InkWell(
+                onTap: () => Get.toNamed(AppRoutes.BIBLE_VERSES, arguments: {
+                  'bookId': verse.bookId,
+                  'book': verse.book,
+                  'chapter': verse.chapter,
+                  'versionId': 1,
+                  'maxChapters': verse.maxChapters,
+                }),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                  child: Text('Read chapter', style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700)),
                 ),
-                borderRadius: BorderRadius.circular(24.r),
               ),
-              child: Icon(icon, color: AppTheme.white, size: 30.w),
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.white
-                    : AppTheme.black,
-                fontSize: 10.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildSectionHeader(
-    BuildContext context,
-    String title, {
-    VoidCallback? onSeeAllTap,
-  }) {
+  // ---------------------------------------------------------- quick access
+
+  Widget _buildQuickAccess(HomePalette p) {
+    final List<(IconData, String, bool, VoidCallback)> items = [
+      (Icons.favorite_border_rounded, 'Give', true, () => _nav.changeTab(2)),
+      (Icons.volunteer_activism_outlined, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
+      (Icons.menu_book_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
+      (Icons.play_circle_outline_rounded, 'Sermons', false, () => _nav.changeTab(1)),
+    ];
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? AppTheme.white
-                : AppTheme.black,
-            fontSize: 20.sp,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        GestureDetector(
-          onTap: onSeeAllTap,
-          child: Text(
-            'See all',
-            style: TextStyle(
-              color: AppTheme.accentBlue, // Light blue text
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLatestSermonCard(LatestSermonModel data) {
-    return GestureDetector(
-      onTap: () => Get.toNamed(AppRoutes.SERMON_DETAILS, arguments: data.id),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: AppTheme.containerColor,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: AppTheme.secondaryColor, width: 1),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 80.w,
-              height: 80.w,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor,
-                borderRadius: BorderRadius.circular(16.r),
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) SizedBox(width: 12.w),
+          Expanded(
+            child: Material(
+              color: p.card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22.r),
+                side: BorderSide(color: p.border),
               ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16.r),
-                    child: CachedNetworkImage(
-                      imageUrl:
-                          (data.thumbnailUrl != null &&
-                              data.thumbnailUrl!.isNotEmpty)
-                          ? (data.thumbnailUrl!.startsWith('http')
-                                ? data.thumbnailUrl!
-                                : '${ApiConstants.hostUrl}${data.thumbnailUrl}')
-                          : 'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=200&auto=format&fit=crop',
-                      memCacheWidth: 400,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) =>
-                          Container(color: AppTheme.primaryColor),
-                      errorWidget: (context, url, error) => CachedNetworkImage(
-                        imageUrl:
-                            'https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=200&auto=format&fit=crop',
-                        memCacheWidth: 400,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: Container(
-                      padding: EdgeInsets.all(4.w),
-                      decoration: BoxDecoration(
-                        color: AppTheme.black.withValues(alpha: 0.4),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.play_arrow_rounded,
-                        color: AppTheme.white,
-                        size: 20.w,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: 16.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    data.series,
-                    style: TextStyle(
-                      color: AppTheme.accentYellow,
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  Text(
-                    data.title,
-                    style: TextStyle(
-                      color: AppTheme.white,
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 6.h),
-                  Text(
-                    data.preacher,
-                    style: TextStyle(
-                      color: AppTheme.white.withValues(alpha: 0.6),
-                      fontSize: 13.sp,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 12.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: InkWell(
+                onTap: items[i].$4,
+                borderRadius: BorderRadius.circular(22.r),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                  child: Column(
                     children: [
-                      Text(
-                        'Recent',
-                        style: TextStyle(
-                          color: AppTheme.white.withValues(alpha: 0.5),
-                          fontSize: 12.sp,
+                      Container(
+                        width: 46.w,
+                        height: 46.w,
+                        decoration: BoxDecoration(
+                          color: items[i].$3 ? p.giveBg : p.iconBg,
+                          borderRadius: BorderRadius.circular(14.r),
                         ),
+                        child: Icon(items[i].$1, size: 22.w, color: items[i].$3 ? p.giveFg : p.iconFg),
                       ),
+                      SizedBox(height: 10.h),
                       Text(
-                        data.duration,
-                        style: TextStyle(
-                          color: AppTheme.accentYellow,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        items[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _sans(size: 13.sp, color: p.text, weight: FontWeight.w600),
                       ),
                     ],
                   ),
-                ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // --------------------------------------------------------------- sections
+
+  Widget _sectionTitle(HomePalette p, String title, {String? action, VoidCallback? onTap}) {
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: _sans(size: 20.sp, color: p.text, weight: FontWeight.w700))),
+        if (action != null)
+          InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.h),
+              child: Text(action, style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700)),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _cardShell(HomePalette p, {required Widget child, VoidCallback? onTap}) {
+    return Material(
+      color: p.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22.r), side: BorderSide(color: p.border)),
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(22.r), child: child),
+    );
+  }
+
+  Widget _emptyText(HomePalette p, String text) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 16.h),
+      child: Center(child: Text(text, style: _sans(size: 14.sp, color: p.muted))),
+    );
+  }
+
+  Widget _buildLatestSermon(HomePalette p) {
+    return Obx(() {
+      final sermon = controller.latestSermon.value;
+      if (controller.isLoadingSermon.value && sermon == null) return const SermonCardShimmer();
+      if (sermon == null) return _emptyText(p, 'No sermons yet');
+      return _sermonCard(p, sermon);
+    });
+  }
+
+  Widget _sermonCard(HomePalette p, LatestSermonModel s) {
+    final thumb = (s.thumbnailUrl != null && s.thumbnailUrl!.isNotEmpty)
+        ? (s.thumbnailUrl!.startsWith('http') ? s.thumbnailUrl! : '${ApiConstants.hostUrl}${s.thumbnailUrl}')
+        : null;
+    return _cardShell(
+      p,
+      onTap: () => Get.toNamed(AppRoutes.SERMON_DETAILS, arguments: s.id),
+      child: Padding(
+        padding: EdgeInsets.all(14.w),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16.r),
+              child: SizedBox(
+                width: 104.w,
+                height: 104.w,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [HomePalette.blueTop, HomePalette.navy],
+                        ),
+                      ),
+                    ),
+                    if (thumb != null)
+                      CachedNetworkImage(
+                        imageUrl: thumb,
+                        memCacheWidth: 400,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    if (thumb != null) Container(color: Colors.black.withValues(alpha: 0.25)),
+                    Center(
+                      child: Container(
+                        width: 44.w,
+                        height: 44.w,
+                        decoration: const BoxDecoration(color: HomePalette.yellow, shape: BoxShape.circle),
+                        child: Icon(Icons.play_arrow_rounded, color: HomePalette.navy, size: 26.w),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             SizedBox(width: 16.w),
-            Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: const BoxDecoration(
-                color: AppTheme.warningColor,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.play_arrow_rounded,
-                color: AppTheme.deepBlackBlue,
-                size: 24.w,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (s.series.isNotEmpty)
+                    Text(
+                      s.series,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _sans(size: 13.sp, color: p.gold, weight: FontWeight.w600),
+                    ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    s.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(size: 17.sp, color: p.text, weight: FontWeight.w700, height: 1.25),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    s.preacher,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w400),
+                  ),
+                  if (s.duration.isNotEmpty) ...[
+                    SizedBox(height: 4.h),
+                    Text(s.duration, style: _sans(size: 13.sp, color: p.muted, weight: FontWeight.w400)),
+                  ],
+                ],
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildEvents(HomePalette p) {
+    return Obx(() {
+      if (controller.isLoadingEvents.value && controller.latestEvents.isEmpty) {
+        return Column(children: List.generate(2, (_) => const EventCardShimmer()));
+      }
+      if (controller.latestEvents.isEmpty) return _emptyText(p, 'No upcoming events');
+      return Column(
+        children: [
+          for (final e in controller.latestEvents)
+            Padding(padding: EdgeInsets.only(bottom: 12.h), child: _eventCard(p, e)),
+        ],
+      );
+    });
+  }
+
+  Widget _eventCard(HomePalette p, EventModel e) {
+    final date = DateTime.tryParse(e.dateISO)?.toLocal() ?? DateTime.tryParse(e.date)?.toLocal();
+    final details = [_eventTime(e.time), e.location.trim()].where((s) => s.isNotEmpty).join(', ');
+    return _cardShell(
+      p,
+      onTap: () => Get.toNamed(AppRoutes.EVENT_DETAILS, arguments: e),
+      child: Padding(
+        padding: EdgeInsets.all(14.w),
+        child: Row(
+          children: [
+            Container(
+              width: 60.w,
+              height: 60.w,
+              decoration: BoxDecoration(color: p.dateBadge, borderRadius: BorderRadius.circular(14.r)),
+              child: date == null
+                  ? Icon(Icons.event_rounded, color: HomePalette.yellow, size: 24.w)
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          DateFormat('EEE').format(date).toUpperCase(),
+                          style: _sans(size: 11.sp, color: HomePalette.yellow, weight: FontWeight.w700),
+                        ),
+                        Text(
+                          '${date.day}',
+                          style: _sans(size: 22.sp, color: Colors.white, weight: FontWeight.w800, height: 1.1),
+                        ),
+                      ],
+                    ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    e.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(size: 17.sp, color: p.text, weight: FontWeight.w700),
+                  ),
+                  if (details.isNotEmpty) ...[
+                    SizedBox(height: 4.h),
+                    Text(
+                      details,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w400),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "19:00" -> "7:00pm"; anything else is shown as given.
+  String _eventTime(String time) {
+    final t = time.trim();
+    try {
+      return _clock(DateFormat('HH:mm').parseStrict(t));
+    } catch (_) {
+      return t;
+    }
   }
 }
