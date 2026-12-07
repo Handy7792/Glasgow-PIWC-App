@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:handy/config/constants/api_constants.dart';
@@ -15,6 +16,7 @@ import '../../../config/constants/image_paths.dart';
 import '../../../config/routes/app_pages.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/services/church_service.dart';
+import '../../../core/services/storage_service.dart';
 import '../../../core/utils/helpers.dart';
 import '../../../core/widgets/shimmers/event_card_shimmer.dart';
 import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
@@ -595,49 +597,101 @@ class HomeView extends GetView<HomeController> {
   // ------------------------------------------------------------ verse card
 
   Widget _buildVerseCard(HomePalette p) {
-    final verse = VerseOfTheDay.today();
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(22.w, 20.w, 22.w, 18.w),
-      decoration: BoxDecoration(
+    return Obx(() {
+      final verse = controller.verseOfTheDay.value;
+      return Material(
         color: p.card,
-        borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: p.border),
-        boxShadow: p.shadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Verse of the day', style: _sans(size: 13.sp, color: p.gold, weight: FontWeight.w600)),
-          SizedBox(height: 8.h),
-          Text(
-            verse.text,
-            style: _serif(size: 25.sp, color: p.verse, style: FontStyle.italic, weight: FontWeight.w500, height: 1.3),
-          ),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              Expanded(
-                child: Text(verse.reference, style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w600)),
-              ),
-              InkWell(
-                onTap: () => Get.toNamed(AppRoutes.BIBLE_VERSES, arguments: {
-                  'bookId': verse.bookId,
-                  'book': verse.book,
-                  'chapter': verse.chapter,
-                  'versionId': 1,
-                  'maxChapters': verse.maxChapters,
-                }),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4.h),
-                  child: Text('Read chapter', style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24.r),
+          side: BorderSide(color: p.border),
+        ),
+        child: InkWell(
+          onTap: () => _openVerse(verse),
+          borderRadius: BorderRadius.circular(24.r),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(22.w, 14.w, 10.w, 16.w),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24.r), boxShadow: p.shadow),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Verse of the day', style: _sans(size: 13.sp, color: p.gold, weight: FontWeight.w600)),
+                    ),
+                    IconButton(
+                      onPressed: () => _shareVerse(verse),
+                      tooltip: 'Share verse',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.ios_share_rounded, size: 20.w, color: p.muted),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+                Padding(
+                  padding: EdgeInsets.only(right: 12.w),
+                  child: Text(
+                    verse.text,
+                    style: _serif(size: 25.sp, color: p.verse, style: FontStyle.italic, weight: FontWeight.w500, height: 1.3),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Padding(
+                  padding: EdgeInsets.only(right: 12.w),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          verse.versionLabel != null ? '${verse.reference} · ${verse.versionLabel}' : verse.reference,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w600),
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      Text('Read chapter', style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700)),
+                      Icon(Icons.chevron_right_rounded, size: 18.w, color: p.link),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
-      ),
-    );
+        ),
+      );
+    });
+  }
+
+  /// Opens the verse's chapter in the app's Bible, scrolled to the verse.
+  Future<void> _openVerse(DailyVerse verse) async {
+    // Same version as the text shown; for the built-in verse, the member's
+    // last chosen version, else the Bible screen picks one.
+    var versionId = verse.versionId;
+    if (versionId == null) {
+      final saved = await StorageService.getInt(HomeController.bibleVersionKey);
+      if (saved > 0) versionId = saved;
+    }
+    if (versionId == null) {
+      Get.toNamed(AppRoutes.BIBLE);
+      return;
+    }
+    Get.toNamed(AppRoutes.BIBLE_VERSES, arguments: {
+      'bookId': verse.bookId,
+      'book': verse.book,
+      'chapter': verse.chapter,
+      'versionId': versionId,
+      if (verse.chaptersCount != null) 'maxChapters': verse.chaptersCount,
+      'highlightStart': verse.verseStart,
+      'highlightEnd': verse.verseEnd,
+    });
+  }
+
+  void _shareVerse(DailyVerse verse) {
+    final church = Get.find<ChurchService>().activeChurch?.name ?? 'PIWC Stoneyburn';
+    // ignore: deprecated_member_use
+    Share.share('${verse.shareText}
+
+Verse of the day from the $church app', subject: verse.reference);
   }
 
   // ---------------------------------------------------------- quick access

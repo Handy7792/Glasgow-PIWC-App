@@ -12,6 +12,7 @@ router.get('/books', BibleController.getBooks);
 router.get('/books/:bookId/chapters', BibleController.getChapters);
 router.get('/books/:bookId/chapters/:chapter', BibleController.getVerses);
 router.get('/search', BibleController.searchBible);
+router.get('/verse-of-the-day', BibleController.getVerseOfTheDay);
 
 // Admin routes. Reading settings/cache stats stays public (read-only);
 // anything that changes data or spends YouVersion API quota needs an admin.

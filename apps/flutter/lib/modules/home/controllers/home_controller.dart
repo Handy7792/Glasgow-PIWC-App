@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 import 'package:handy/data/models/watch_live_models.dart';
+import 'package:handy/modules/home/views/verse_of_the_day.dart';
 import 'package:handy/data/models/events_model.dart';
 import 'package:handy/data/models/home_model.dart';
 import 'package:handy/data/models/contact_mission_model.dart';
@@ -29,6 +30,12 @@ class HomeController extends GetxController {
   final contactMission = Rxn<ContactMissionModel>();
 
   final isLoadingDevotional = false.obs;
+
+  /// Today's verse; starts as the built-in one, replaced by YouVersion's.
+  final verseOfTheDay = DailyVerse.builtIn().obs;
+
+  /// Bible version the member last chose in the Bible screen.
+  static const bibleVersionKey = 'bibleVersionId';
 
   /// YouTube live status (drives the "Live now" card).
   final youtubeStatus = Rxn<YoutubeStatusModel>();
@@ -125,6 +132,7 @@ class HomeController extends GetxController {
     fetchLatestEvents();
     fetchContactAndMission();
     fetchLiveStatus();
+    fetchVerseOfTheDay();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => now.value = DateTime.now());
 
     // Only fetch user-specific data if logged in
@@ -145,6 +153,31 @@ class HomeController extends GetxController {
   void onClose() {
     _clock?.cancel();
     super.onClose();
+  }
+
+  Future<void> fetchVerseOfTheDay() async {
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month, today.day)
+            .difference(DateTime(today.year))
+            .inDays +
+        1;
+    try {
+      final version = await StorageService.getInt(bibleVersionKey);
+      final response = await apiClient.getData(
+        '${ApiConstants.bibleVerseOfTheDay}?day=$day${version > 0 ? '&version=$version' : ''}',
+      );
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          response.data['data'] is Map) {
+        final verse = DailyVerse.fromJson(Map<String, dynamic>.from(response.data['data']));
+        if (verse != null) {
+          verseOfTheDay.value = verse;
+          return;
+        }
+      }
+    } catch (e) {
+      Helpers.showDebugLog('Error fetching verse of the day: $e');
+    }
+    verseOfTheDay.value = DailyVerse.builtIn(today);
   }
 
   Future<void> fetchLiveStatus() async {
@@ -256,6 +289,7 @@ class HomeController extends GetxController {
     await fetchLatestEvents();
     await fetchContactAndMission();
     await fetchLiveStatus();
+    await fetchVerseOfTheDay();
     now.value = DateTime.now();
     if (Get.find<AuthService>().isLoggedIn.value) {
       await fetchDevotionalSummary();

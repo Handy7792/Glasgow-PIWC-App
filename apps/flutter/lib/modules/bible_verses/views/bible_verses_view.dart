@@ -68,13 +68,17 @@ class BibleVersesView extends GetView<BibleVersesController> {
                 return RefreshIndicator(
                   onRefresh: controller.refreshData,
                   color: AppTheme.primaryColor,
-                  child: ListView.builder(
+                  // All verses are built (a chapter is short) so the highlighted
+                  // verse can be scrolled into view.
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.symmetric(
                       horizontal: 20.w,
                       vertical: 24.h,
                     ),
-                    itemCount: controller.verses.length + 1, // +1 for the header
-                    itemBuilder: (context, index) {
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: List.generate(controller.verses.length + 1, (index) {
                       if (index == 0) {
                         return Padding(
                           padding: EdgeInsets.only(bottom: 24.h),
@@ -94,9 +98,21 @@ class BibleVersesView extends GetView<BibleVersesController> {
 
                       final verseIndex = index - 1;
                       final verse = controller.verses[verseIndex];
+                      final highlighted = controller.isHighlighted(verse.verseNumber);
+                      final firstHighlighted = highlighted &&
+                          (verseIndex == 0 || !controller.isHighlighted(controller.verses[verseIndex - 1].verseNumber));
 
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: 24.h),
+                      return Container(
+                        key: firstHighlighted ? controller.highlightKey : null,
+                        margin: EdgeInsets.only(bottom: highlighted ? 12.h : 24.h),
+                        padding: highlighted ? EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 10.h) : EdgeInsets.zero,
+                        decoration: highlighted
+                            ? BoxDecoration(
+                                color: AppTheme.warningColor.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(color: AppTheme.warningColor.withValues(alpha: 0.6)),
+                              )
+                            : null,
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -128,7 +144,8 @@ class BibleVersesView extends GetView<BibleVersesController> {
                           ],
                         ),
                       );
-                    },
+                      }),
+                    ),
                   ),
                 );
               }),

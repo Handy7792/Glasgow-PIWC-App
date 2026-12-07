@@ -1,4 +1,74 @@
-/// A verse for each day (KJV, public domain), chosen by day of the year.
+/// Today's verse as shown on the home screen: YouVersion's verse of the day
+/// from the backend, or a built-in verse when that cannot be loaded.
+class DailyVerse {
+  final String text;
+  final String reference;
+  final String bookId;
+  final String book;
+  final int chapter;
+  final int verseStart;
+  final int verseEnd;
+  final int? chaptersCount;
+
+  /// Bible version of [text]; null for the built-in (KJV) fallback.
+  final int? versionId;
+  final String? versionLabel;
+
+  const DailyVerse({
+    required this.text,
+    required this.reference,
+    required this.bookId,
+    required this.book,
+    required this.chapter,
+    required this.verseStart,
+    required this.verseEnd,
+    this.chaptersCount,
+    this.versionId,
+    this.versionLabel,
+  });
+
+  static DailyVerse? fromJson(Map<String, dynamic> j) {
+    final text = (j['text'] ?? '').toString().trim();
+    final bookId = (j['book_id'] ?? '').toString();
+    final chapter = int.tryParse('${j['chapter']}');
+    final start = int.tryParse('${j['verse_start']}');
+    if (text.isEmpty || bookId.isEmpty || chapter == null || start == null) return null;
+    final version = j['version'] is Map ? j['version'] as Map : const {};
+    return DailyVerse(
+      text: text,
+      reference: (j['reference'] ?? '').toString(),
+      bookId: bookId,
+      book: (j['book'] ?? bookId).toString(),
+      chapter: chapter,
+      verseStart: start,
+      verseEnd: int.tryParse('${j['verse_end']}') ?? start,
+      chaptersCount: int.tryParse('${j['chapters_count']}'),
+      versionId: int.tryParse('${version['id']}'),
+      versionLabel: version['abbreviation']?.toString(),
+    );
+  }
+
+  factory DailyVerse.builtIn([DateTime? date]) {
+    final v = VerseOfTheDay.today(date);
+    final range = v.verses.split('-').map(int.parse).toList();
+    return DailyVerse(
+      text: v.text,
+      reference: v.reference,
+      bookId: v.bookId,
+      book: v.book,
+      chapter: v.chapter,
+      verseStart: range.first,
+      verseEnd: range.last,
+      chaptersCount: v.maxChapters,
+    );
+  }
+
+  String get shareText =>
+      '"$text"
+- $reference${versionLabel != null ? ' ($versionLabel)' : ''}';
+}
+
+/// Built-in fallback: a verse for each day (KJV, public domain).
 ///
 /// [bookId] is the Bible book code the app's Bible screens use (USFM), so
 /// "Read chapter" opens the chapter directly.

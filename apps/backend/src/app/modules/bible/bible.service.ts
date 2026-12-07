@@ -454,9 +454,72 @@ const clearCache = async () => {
 };
 
 // ─────────────────────────────────────────────────────────────
+// getVerseOfTheDay — mobile app: GET /bible/verse-of-the-day?day=&version=
+// YouVersion's daily verse (one per day of the year), with its text in the
+// requested version if the church offers it, else the church's default.
+// ─────────────────────────────────────────────────────────────
+const dayOfYearInLondon = (): number => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric',
+  }).formatToParts(new Date());
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const today = Date.UTC(get('year'), get('month') - 1, get('day'));
+  return Math.floor((today - Date.UTC(get('year'), 0, 1)) / 86400000) + 1;
+};
+
+const resolveVersionId = async (requested?: number): Promise<number> => {
+  const settings = await ensureSettings();
+  const active = settings.versions.filter((v: any) => v.isActive).map((v: any) => Number(v.id));
+  if (requested && active.includes(requested)) return requested;
+  if (active.includes(Number(settings.defaultVersionId))) return Number(settings.defaultVersionId);
+  if (active.length > 0) return active[0];
+  throw new ApiError(StatusCodes.NOT_FOUND, 'No Bible version is enabled');
+};
+
+const getVerseOfTheDay = async (day?: number, requestedVersion?: number) => {
+  const d = day && day >= 1 && day <= 366 ? Math.floor(day) : dayOfYearInLondon();
+  const versionId = await resolveVersionId(requestedVersion);
+
+  const cacheKey = `votd_${versionId}_${d}`;
+  const cached = cache.get(cacheKey);
+  if (cached) return cached;
+
+  const votd = await fetchYouVersion(`/verse_of_the_days/${d}`);
+  const passageId: string = votd?.passage_id;
+  // "GAL.2.20" or "ISA.43.18-19"
+  const m = /^([1-3]?[A-Z]{2,3})\.(\d+)\.(\d+)(?:-(\d+))?$/.exec(passageId || '');
+  if (!m) throw new ApiError(StatusCodes.BAD_GATEWAY, 'Unexpected verse of the day');
+  const [, bookId, chapter, verseStart, verseEnd] = m;
+
+  const passage = await fetchYouVersion(`/bibles/${versionId}/passages/${passageId}?format=text`);
+  const books: any[] = (await getBooks(versionId)) as any[];
+  const book = books.find((b) => b.id === bookId);
+  const version = await getVersionMetadata(versionId);
+
+  const result = {
+    day: d,
+    passage_id: passageId,
+    text: String(passage?.content || '').replace(/\s+/g, ' ').trim(),
+    reference: passage?.reference || `${book?.name || bookId} ${chapter}:${verseStart}${verseEnd ? `-${verseEnd}` : ''}`,
+    book_id: bookId,
+    book: book?.name || bookId,
+    chapter: Number(chapter),
+    verse_start: Number(verseStart),
+    verse_end: Number(verseEnd || verseStart),
+    chapters_count: book?.chapters_count || null,
+    version: { id: versionId, abbreviation: (version as any).abbreviation || null },
+  };
+  if (!result.text) throw new ApiError(StatusCodes.BAD_GATEWAY, 'Verse text unavailable');
+
+  cache.set(cacheKey, result, 86400); // 24 hours
+  return result;
+};
+
+// ─────────────────────────────────────────────────────────────
 // Exports
 // ─────────────────────────────────────────────────────────────
 export const BibleService = {
+  getVerseOfTheDay,
   getBooks,
   getChapters,
   getVerses,

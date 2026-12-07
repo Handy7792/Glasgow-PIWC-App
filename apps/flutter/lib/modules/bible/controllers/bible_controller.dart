@@ -1,11 +1,15 @@
 import 'package:get/get.dart';
 import 'package:handy/core/services/api_client.dart';
 import 'package:handy/core/utils/helpers.dart';
+import 'package:handy/core/services/storage_service.dart';
 import 'package:handy/config/constants/api_constants.dart';
 import '../../../data/models/bible_model.dart';
 
 class BibleController extends GetxController {
   final ApiClient apiClient = Get.find<ApiClient>();
+
+  /// Same key as HomeController.bibleVersionKey.
+  static const _savedVersionKey = 'bibleVersionId';
 
   final searchQuery = ''.obs;
   final selectedVersionKey = 'KJV'.obs;
@@ -32,6 +36,14 @@ class BibleController extends GetxController {
           final List listData = response.data['data'];
           versions.assignAll(listData.map((e) => BibleVersionModel.fromJson(e)).toList());
           
+          // The version this member chose last time (also used by the home
+          // screen's verse of the day).
+          final savedId = await StorageService.getInt(_savedVersionKey);
+          final saved = versions.firstWhereOrNull((v) => v.id == savedId);
+          if (saved?.abbreviation != null) {
+            selectedVersionKey.value = saved!.abbreviation!;
+          }
+
           if (versions.isNotEmpty && !versions.any((v) => v.abbreviation == selectedVersionKey.value)) {
             selectedVersionKey.value = versions.first.abbreviation ?? 'KJV';
           }
@@ -77,6 +89,7 @@ class BibleController extends GetxController {
     selectedVersionKey.value = versionKey;
     final selectedVersion = versions.firstWhereOrNull((v) => v.abbreviation == versionKey);
     if (selectedVersion != null && selectedVersion.id != null) {
+      StorageService.setInt(_savedVersionKey, selectedVersion.id!);
       fetchBooks(selectedVersion.id!);
     }
   }
