@@ -11,7 +11,7 @@
 #   3. backs up the live data, replaces it with the staging copy, checks the
 #      counts again and restarts the API
 #
-# The old database is only read: the old app keeps working until it is retired.
+# The old database is only read: the old app keeps working as before.
 # Each run REPLACES what the new site holds with a fresh copy of the old data,
 # so run it again right before the new app is released to pick up the latest.
 #
@@ -118,4 +118,4 @@ echo "==> Restarting the API with zero downtime"
 echo
 echo "==> Done. The live site now has the old app's data under PIWC Stoneyburn."
 echo "    Backup taken before the import: ${BACKUP_DIR}"
-echo "    The old app still works on its own database until you retire it."
+echo "    The old app keeps working on its own database (only read here)."
