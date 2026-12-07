@@ -44,9 +44,12 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Pinned to the Flutter release the app is built with (apps/flutter/.metadata).
+      # Newer Flutter (3.50+) needs Gradle 9.3.1; the app uses Gradle 8.14 / AGP 8.11.1.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.47.2"
           cache: true
 
       - name: Signing key (optional)
