@@ -62,16 +62,26 @@ jobs:
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/maven-mirror.gradle <<'EOF'
+          import org.gradle.api.initialization.resolve.RepositoriesMode
           def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
               maven { url mirror }
               gradlePluginPortal()
             }
+            settings.dependencyResolutionManagement.repositories {
+              maven { url mirror }
+            }
           }
-          allprojects {
-            buildscript.repositories { maven { url mirror } }
-            repositories { maven { url mirror } }
+          // Project-level repositories only where the build allows them
+          // (Flutter's own Gradle build forbids them: FAIL_ON_PROJECT_REPOS).
+          settingsEvaluated { settings ->
+            if (settings.dependencyResolutionManagement.repositoriesMode.get() == RepositoriesMode.PREFER_PROJECT) {
+              settings.gradle.allprojects { p ->
+                p.buildscript.repositories { maven { url mirror } }
+                p.repositories { maven { url mirror } }
+              }
+            }
           }
           EOF
 
