@@ -255,9 +255,14 @@ export default function LandingPage() {
                 </button>
               </>
             ) : (
-              <a href="#download" className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: NAVY }}>
-                Get the app
-              </a>
+              <>
+                <Link href="/church/login" className="rounded-full px-4 py-2 text-sm font-semibold text-slate-700 hover:text-[#0B1150]">
+                  Church login
+                </Link>
+                <Link href="/register-church" className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: NAVY }}>
+                  Register church
+                </Link>
+              </>
             )}
           </div>
 
@@ -278,9 +283,14 @@ export default function LandingPage() {
                 Go to dashboard
               </Link>
             ) : (
-              <a href="#download" onClick={() => setMenuOpen(false)} className="mt-2 block rounded-xl py-3 text-center font-semibold text-white" style={{ background: NAVY }}>
-                Get the app
-              </a>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Link href="/church/login" className="block rounded-xl border border-slate-300 py-3 text-center font-semibold text-slate-700">
+                  Church login
+                </Link>
+                <Link href="/register-church" className="block rounded-xl py-3 text-center font-semibold text-white" style={{ background: NAVY }}>
+                  Register church
+                </Link>
+              </div>
             )}
           </div>
         )}
