@@ -689,9 +689,7 @@ class HomeView extends GetView<HomeController> {
   void _shareVerse(DailyVerse verse) {
     final church = Get.find<ChurchService>().activeChurch?.name ?? 'PIWC Stoneyburn';
     // ignore: deprecated_member_use
-    Share.share('${verse.shareText}
-
-Verse of the day from the $church app', subject: verse.reference);
+    Share.share('${verse.shareText}\n\nVerse of the day from the $church app', subject: verse.reference);
   }
 
   // ---------------------------------------------------------- quick access

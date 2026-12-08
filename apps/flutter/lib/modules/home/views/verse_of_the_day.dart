@@ -64,8 +64,7 @@ class DailyVerse {
   }
 
   String get shareText =>
-      '"$text"
-- $reference${versionLabel != null ? ' ($versionLabel)' : ''}';
+      '"$text"\n- $reference${versionLabel != null ? ' ($versionLabel)' : ''}';
 }
 
 /// Built-in fallback: a verse for each day (KJV, public domain).
