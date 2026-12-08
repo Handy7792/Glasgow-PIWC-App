@@ -7,6 +7,7 @@ import {
   INotificationToken,
 } from './notification.interface';
 import { NotificationLog, NotificationToken } from './notification.model';
+import { Church } from '../church/church.model';
 
 // Initialize Firebase Admin
 try {
@@ -171,6 +172,53 @@ const sendNotificationToTopic = async (
   return logResult;
 };
 
+/** Topic for one church's members, e.g. "church_<id>_sermon". */
+export const churchTopic = (type: string, churchId: string) => `church_${churchId}_${type}`;
+
+/**
+ * Sends a notification to the members of one church (the app joins the
+ * topics of the church selected in it), or of every church when churchId is
+ * empty. Phones on the old app version only joined the plain topics
+ * ("sermon", ...), so the default church's notifications also go there.
+ */
+const sendNotificationToChurch = async (
+  churchId: string | null | undefined,
+  type: 'sermon' | 'devotional' | 'service_reminder' | 'custom',
+  payload: { title: string; body: string; data?: { [key: string]: string } }
+): Promise<INotificationLog> => {
+  const churches = await Church.find(churchId ? { _id: churchId } : {}).select('_id isDefault');
+  const topics = churches.map((c: any) => churchTopic(type, String(c._id)));
+  if (!churchId || churches.some((c: any) => c.isDefault)) topics.push(type);
+
+  let successCount = 0;
+  let failureCount = 0;
+  for (const topic of topics) {
+    const message: any = {
+      notification: { title: payload.title, body: payload.body },
+      topic,
+    };
+    if (payload.data) message.data = payload.data;
+    try {
+      await getMessaging().send(message);
+      successCount++;
+    } catch (error: any) {
+      console.error(`Error sending message to topic ${topic}:`, error);
+      failureCount++;
+    }
+  }
+
+  if (topics.length > 0 && successCount === 0) {
+    throw new ApiError(StatusCodes.INTERNAL_SERVER_ERROR, 'Failed to send notification');
+  }
+
+  return NotificationLog.create({
+    title: payload.title,
+    body: payload.body,
+    successCount,
+    failureCount,
+  });
+};
+
 const sendNotificationToUser = async (
   userId: string,
   payload: {
@@ -247,6 +295,7 @@ export const NotificationService = {
   saveDeviceToken,
   sendNotificationToAll,
   sendNotificationToTopic,
+  sendNotificationToChurch,
   sendNotificationToUser,
   sendNotificationToUsers,
 };

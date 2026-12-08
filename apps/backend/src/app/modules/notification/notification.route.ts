@@ -9,7 +9,7 @@ router.post('/save-token', NotificationController.saveDeviceToken);
 
 router.post(
   '/send',
-  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN),
+  auth(USER_ROLES.SUPER_ADMIN, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN),
   NotificationController.sendNotification
 );
 

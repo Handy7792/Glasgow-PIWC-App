@@ -11,7 +11,7 @@ const createSermon = async (payload: ISermon) => {
 
   // Send push notification automatically
   try {
-    await NotificationService.sendNotificationToTopic('sermon', {
+    await NotificationService.sendNotificationToChurch(result.church ? String(result.church) : null, 'sermon', {
       title: 'New Sermon Available!',
       body: `"${result.title}" has just been added. Tap to watch now!`,
       data: {

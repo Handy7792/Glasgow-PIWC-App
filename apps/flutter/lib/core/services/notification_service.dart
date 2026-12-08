@@ -10,6 +10,7 @@ import '../../config/constants/api_constants.dart';
 import '../../config/routes/app_pages.dart';
 import '../../data/models/events_model.dart';
 import 'api_client.dart';
+import 'church_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,31 +62,78 @@ class NotificationService extends GetxService {
     }
     _handleFCMToken(); // Run in background so ApiClient can initialize
     syncTopicSubscriptions(); // Run in background
+    // Switching church moves the phone to the new church's notifications.
+    if (Get.isRegistered<ChurchService>()) {
+      ever(Get.find<ChurchService>().activeChurchRx, (_) => syncTopicSubscriptions());
+    }
     return this;
   }
 
-  /// Topics the backend sends to (new sermons, devotionals, Sunday service
-  /// reminders, church announcements).
+  /// Notification types the backend sends to topics (new sermons,
+  /// devotionals, Sunday service reminders, church announcements).
   static const topics = ['sermon', 'devotional', 'service_reminder', 'custom'];
 
   static String topicPrefKey(String topic) => 'notif_topic_$topic';
+  static const _subscribedChurchKey = 'notif_church_id';
+  static const _legacyClearedKey = 'notif_legacy_topics_cleared';
 
-  /// Joins every topic the member has not switched off (all of them by
-  /// default). Runs at every start, so members get notifications without
-  /// first opening the notification settings.
-  Future<void> syncTopicSubscriptions() async {
+  /// The topic for one church's notifications of [type] (same as backend).
+  static String churchTopic(String type, String churchId) => 'church_${churchId}_$type';
+
+  Future<void> _syncChain = Future.value();
+
+  /// Joins the selected church's topics for every type the member has not
+  /// switched off (all of them by default), and leaves the topics of the
+  /// church they were on before. Runs at every start and on church change,
+  /// so members never have to open the notification settings.
+  Future<void> syncTopicSubscriptions() {
+    _syncChain = _syncChain.then((_) => _syncTopics()).catchError((e) {
+      AppLogger.debug('Error syncing notification topics: $e');
+    });
+    return _syncChain;
+  }
+
+  Future<void> _syncTopics() async {
     final prefs = await SharedPreferences.getInstance();
+    final churchId = Get.isRegistered<ChurchService>()
+        ? Get.find<ChurchService>().activeChurch?.id
+        : null;
+
+    // The old app version used one topic per type for everyone; this
+    // version uses per-church topics instead.
+    if (prefs.getBool(_legacyClearedKey) != true) {
+      for (final topic in topics) {
+        await _setTopic(topic, false);
+      }
+      await prefs.setBool(_legacyClearedKey, true);
+    }
+
+    final previous = prefs.getString(_subscribedChurchKey);
+    if (previous != null && previous.isNotEmpty && previous != churchId) {
+      for (final topic in topics) {
+        await _setTopic(churchTopic(topic, previous), false);
+      }
+      await prefs.remove(_subscribedChurchKey);
+    }
+
+    if (churchId == null || churchId.isEmpty) return; // no church chosen yet
+
     for (final topic in topics) {
       final enabled = prefs.getBool(topicPrefKey(topic)) ?? true;
-      try {
-        if (enabled) {
-          await _fcm.subscribeToTopic(topic);
-        } else {
-          await _fcm.unsubscribeFromTopic(topic);
-        }
-      } catch (e) {
-        AppLogger.debug('Error syncing topic $topic: $e');
+      await _setTopic(churchTopic(topic, churchId), enabled);
+    }
+    await prefs.setString(_subscribedChurchKey, churchId);
+  }
+
+  Future<void> _setTopic(String topic, bool subscribe) async {
+    try {
+      if (subscribe) {
+        await _fcm.subscribeToTopic(topic);
+      } else {
+        await _fcm.unsubscribeFromTopic(topic);
       }
+    } catch (e) {
+      AppLogger.debug('Error syncing topic $topic: $e');
     }
   }
 
