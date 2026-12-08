@@ -4,6 +4,7 @@ import catchAsync from '../../../shared/catchAsync';
 import sendResponse from '../../../shared/sendResponse';
 import { NotificationService } from './notification.service';
 import ApiError from '../../../errors/ApiError';
+import { Church } from '../church/church.model';
 
 const saveDeviceToken = catchAsync(async (req: Request, res: Response) => {
   const result = await NotificationService.saveDeviceToken(req.body);
@@ -28,6 +29,12 @@ const sendNotification = catchAsync(async (req: Request, res: Response) => {
         : null;
   if (req.user?.role !== 'SUPER_ADMIN' && !churchId) {
     throw new ApiError(StatusCodes.BAD_REQUEST, 'No church selected');
+  }
+  if (churchId && !(await Church.exists({ _id: churchId, isActive: true }))) {
+    throw new ApiError(
+      StatusCodes.FORBIDDEN,
+      'This church is waiting for approval. Notifications can be sent once it is approved.'
+    );
   }
   const result = await NotificationService.sendNotificationToChurch(churchId, 'custom', { title, body, data });
 

@@ -35,6 +35,10 @@ const globalErrorHandler: ErrorRequestHandler = (error, req, res, _next) => {
         },
       ]
       : [];
+  } else if (error.name === 'MulterError') {
+    statusCode = StatusCodes.BAD_REQUEST;
+    message = error.code === 'LIMIT_FILE_SIZE' ? 'That file is too large' : error.message;
+    errorMessages = [{ path: error.field || '', message }];
   } else if (error instanceof ApiError) {
     statusCode = error.statusCode;
     message = error.message;

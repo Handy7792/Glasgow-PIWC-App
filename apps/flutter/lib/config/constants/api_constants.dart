@@ -107,4 +107,5 @@ class ApiConstants {
   static const String myPrayerRequests = '/prayer/requests/mine';
   static String prayForRequest(String id) => '/prayer/requests/$id/pray';
   static String prayerRequest(String id) => '/prayer/requests/$id';
+  static String reportPrayerRequest(String id) => '/prayer/requests/$id/report';
 }

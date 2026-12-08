@@ -61,6 +61,8 @@ import {
   Check,
   Trash2,
   AlertTriangle,
+  CheckCircle2,
+  EyeOff,
 } from "lucide-react"
 
 interface ChurchItem {
@@ -176,6 +178,24 @@ export default function ChurchesAdminPage() {
       toast.error(err.message || "Failed to register church")
     } finally {
       setIsSubmittingAdd(false)
+    }
+  }
+
+  // Self-registered churches start pending and appear in the app once approved
+  const handleSetActive = async (church: ChurchItem, isActive: boolean) => {
+    try {
+      const res = await apiFetch(`/churches/${church._id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive }),
+      })
+      if (res?.success) {
+        toast.success(isActive ? `"${church.name}" is approved and now shows in the app` : `"${church.name}" is hidden from the app`)
+        fetchChurches()
+      } else {
+        toast.error(res?.message || "Failed to update church")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update church")
     }
   }
 
@@ -434,11 +454,21 @@ export default function ChurchesAdminPage() {
                             variant={church.isActive ? "default" : "secondary"}
                             className={church.isActive ? "bg-emerald-600 text-white" : ""}
                           >
-                            {church.isActive ? "Active" : "Inactive"}
+                            {church.isActive ? "Active" : "Pending approval"}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
+                            {!church.isActive && (
+                              <Button
+                                size="sm"
+                                className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5"
+                                onClick={() => handleSetActive(church, true)}
+                              >
+                                <CheckCircle2 className="size-3.5" />
+                                <span>Approve</span>
+                              </Button>
+                            )}
                             <Button
                               size="sm"
                               variant="default"
@@ -471,6 +501,18 @@ export default function ChurchesAdminPage() {
                                   </DropdownMenuItem>
                                 ))}
 
+                                {!church.isDefault && church.isActive && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="flex items-center gap-2 text-xs cursor-pointer py-1.5"
+                                      onClick={() => handleSetActive(church, false)}
+                                    >
+                                      <EyeOff className="size-3.5 text-muted-foreground" />
+                                      <span>Hide from the app</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
                                 {!church.isDefault && (
                                   <>
                                     <DropdownMenuSeparator />

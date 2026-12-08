@@ -58,7 +58,7 @@ const registerChurch = async (payload: {
   email: string;
   password: string;
   phone?: string;
-}) => {
+}, approved = false) => {
   const { churchName, city, country, address, logo_url, adminName, email, password, phone } = payload;
 
   const isExistUser = await User.findOne({ email });
@@ -80,7 +80,8 @@ const registerChurch = async (payload: {
     logo_url: logo_url || '',
     contact_email: email,
     contact_phone: phone || '',
-    isActive: true,
+    // Self-registered churches wait for the super admin before they show in the app
+    isActive: approved,
   });
 
   // 2. Create the CHURCH_ADMIN user bound to this church
@@ -133,7 +134,8 @@ const registerChurch = async (payload: {
 
 const getAllChurches = async (
   filters: { searchTerm?: string; isActive?: boolean | string },
-  paginationOptions: IPaginationOptions
+  paginationOptions: IPaginationOptions,
+  isSuperAdmin = false
 ) => {
   const { searchTerm, isActive } = filters;
   const { page, limit, skip, sortBy, sortOrder } =
@@ -152,7 +154,10 @@ const getAllChurches = async (
     });
   }
 
-  if (isActive !== undefined && isActive !== '') {
+  if (!isSuperAdmin) {
+    // The public (app, website) only sees approved churches
+    andConditions.push({ isActive: true });
+  } else if (isActive !== undefined && isActive !== '') {
     andConditions.push({ isActive: isActive === true || isActive === 'true' });
   }
 
@@ -166,8 +171,11 @@ const getAllChurches = async (
     sortConditions['name'] = 1;
   }
 
-  const result = await Church.find(whereConditions)
-    .populate('admin_user', 'name email role')
+  const query = Church.find(whereConditions);
+  // Admin names and emails are for the super admin only
+  if (isSuperAdmin) query.populate('admin_user', 'name email role');
+  else query.select('-admin_user');
+  const result = await query
     .sort(sortConditions)
     .skip(skip)
     .limit(limit);
@@ -185,13 +193,17 @@ const getAllChurches = async (
   };
 };
 
-const getChurchByIdOrSlug = async (idOrSlug: string) => {
+const getChurchByIdOrSlug = async (idOrSlug: string, isSuperAdmin = false) => {
+  const find = (filter: any) => {
+    const q = Church.findOne(filter);
+    return isSuperAdmin ? q.populate('admin_user', 'name email role') : q.select('-admin_user');
+  };
   let church = null;
   if (Types.ObjectId.isValid(idOrSlug)) {
-    church = await Church.findById(idOrSlug).populate('admin_user', 'name email role');
+    church = await find({ _id: idOrSlug });
   }
   if (!church) {
-    church = await Church.findOne({ slug: idOrSlug.toLowerCase() }).populate('admin_user', 'name email role');
+    church = await find({ slug: idOrSlug.toLowerCase() });
   }
 
   if (!church) {
@@ -212,6 +224,22 @@ const updateChurch = async (id: string, payload: Partial<IChurch>, user: any) =>
     if (String(church.admin_user) !== String(user.id) && String(church._id) !== String(user.church)) {
       throw new ApiError(StatusCodes.FORBIDDEN, 'You do not have permission to update this church');
     }
+  }
+
+  // A church admin may edit the church's profile, not its approval,
+  // default flag or admin account.
+  if (user.role !== USER_ROLES.SUPER_ADMIN) {
+    const allowed = [
+      'name', 'slug', 'logo_url', 'cover_image_url', 'address', 'city', 'country',
+      'contact_email', 'contact_phone', 'website', 'mission_statement',
+      'vision_statement', 'sunday_service_time',
+    ];
+    payload = Object.fromEntries(
+      Object.entries(payload).filter(([k]) => allowed.includes(k))
+    ) as Partial<IChurch>;
+  } else {
+    delete (payload as any).isDefault;
+    delete (payload as any).admin_user;
   }
 
   if (payload.slug && payload.slug !== church.slug) {

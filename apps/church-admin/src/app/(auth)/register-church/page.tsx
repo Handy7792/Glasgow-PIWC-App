@@ -131,7 +131,7 @@ export default function RegisterChurchPage() {
       })
 
       if (res.success && res.data) {
-        toast.success("Church registered successfully! Welcome aboard.")
+        toast.success("Church registered! You can set it up now. It will show in the app once the platform team approves it.", { duration: 8000 })
         // Auto-login to dashboard
         login(res.data.accessToken, res.data.refreshToken, res.data.user)
       } else {

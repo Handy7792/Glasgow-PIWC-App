@@ -409,6 +409,111 @@ class PrayerWallView extends GetView<PrayerWallController> {
     );
   }
 
+  void _showReportDialog(BuildContext context, PrayerWallModel item) {
+    final reasons = [
+      'Offensive or hurtful',
+      'Spam or advertising',
+      'Shares private details about someone',
+      'Something else',
+    ];
+    final selected = reasons.first.obs;
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppTheme.containerColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16.r),
+            side: BorderSide(color: AppTheme.secondaryColor),
+          ),
+          title: Text(
+            'Report this request?',
+            style: TextStyle(
+              color: AppTheme.white,
+              fontSize: 18.sp,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Obx(
+            () => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'It will be hidden for you, and the church will review it.',
+                  style: TextStyle(
+                    color: AppTheme.mutedTextColor,
+                    fontSize: 14.sp,
+                    height: 1.5,
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                for (final r in reasons)
+                  InkWell(
+                    onTap: () => selected.value = r,
+                    borderRadius: BorderRadius.circular(8.r),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8.h),
+                      child: Row(
+                        children: [
+                          Icon(
+                            selected.value == r
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            color: selected.value == r
+                                ? AppTheme.warningColor
+                                : AppTheme.mutedTextColor,
+                            size: 20.w,
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: Text(
+                              r,
+                              style: TextStyle(
+                                color: AppTheme.white,
+                                fontSize: 14.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: AppTheme.accentBlue,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Get.back();
+                controller.reportRequest(item.id, reason: selected.value);
+              },
+              child: Text(
+                'Report',
+                style: TextStyle(
+                  color: AppTheme.errorColor,
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _showDeleteConfirmationDialog(
     BuildContext context,
     PrayerWallModel item,
@@ -760,6 +865,51 @@ class PrayerWallView extends GetView<PrayerWallController> {
                                       'Delete',
                                       style: TextStyle(
                                         color: AppTheme.errorColor,
+                                        fontSize: 14.sp,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (!isMyRequest)
+                        Transform.translate(
+                          offset: Offset(12.w, -12.h),
+                          child: PopupMenuButton<String>(
+                            padding: EdgeInsets.zero,
+                            tooltip: 'More',
+                            icon: Icon(
+                              Icons.more_vert,
+                              color: AppTheme.mutedTextColor,
+                              size: 22.w,
+                            ),
+                            color: AppTheme.containerColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                              side: BorderSide(color: AppTheme.secondaryColor),
+                            ),
+                            onSelected: (value) {
+                              if (value == 'report') {
+                                _showReportDialog(context, item);
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              PopupMenuItem(
+                                value: 'report',
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.flag_outlined,
+                                      color: AppTheme.errorColor,
+                                      size: 20.w,
+                                    ),
+                                    SizedBox(width: 12.w),
+                                    Text(
+                                      'Report',
+                                      style: TextStyle(
+                                        color: AppTheme.white,
                                         fontSize: 14.sp,
                                       ),
                                     ),

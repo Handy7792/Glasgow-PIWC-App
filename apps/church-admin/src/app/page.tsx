@@ -201,7 +201,7 @@ export default function LandingPage() {
   useEffect(() => {
     const fetchChurches = async () => {
       try {
-        const res = await apiFetch("/churches?limit=12")
+        const res = await apiFetch("/churches?isActive=true&limit=12")
         if (res.success && Array.isArray(res.data) && res.data.length) {
           setChurches(res.data)
           return

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:handy/core/services/api_client.dart';
 import 'package:handy/core/services/auth_service.dart';
+import 'package:handy/core/services/storage_service.dart';
 import 'package:handy/core/utils/helpers.dart';
 import 'package:handy/config/constants/api_constants.dart';
 import '../../../data/models/prayer_wall_model.dart';
@@ -13,6 +14,10 @@ class PrayerWallController extends GetxController {
   final requests = <PrayerWallModel>[].obs;
   final myRequests = <PrayerWallModel>[].obs;
   final deletedRequestIds = <String>{}.obs;
+
+  /// Requests this member reported: hidden for them straight away.
+  static const _reportedKey = 'prayer_reported_ids';
+  final reportedRequestIds = <String>{}.obs;
 
   // Pagination State
   int currentPage = 1;
@@ -40,7 +45,7 @@ class PrayerWallController extends GetxController {
       nameController.text = user.name ?? '';
     }
 
-    fetchRequests(isRefresh: true);
+    _loadReported().then((_) => fetchRequests(isRefresh: true));
     fetchMyRequests(isRefresh: true);
 
     ever(isPrayerWall, (_) {
@@ -96,7 +101,9 @@ class PrayerWallController extends GetxController {
         if (response.data != null) {
           final responseData = PrayerWallResponseModel.fromJson(response.data);
           final newItems = responseData.data
-              .where((e) => !deletedRequestIds.contains(e.id))
+              .where((e) =>
+                  !deletedRequestIds.contains(e.id) &&
+                  !reportedRequestIds.contains(e.id))
               .toList();
 
           if (isRefresh) {
@@ -337,6 +344,43 @@ class PrayerWallController extends GetxController {
     } catch (e) {
       Helpers.showDebugLog('Error deleting prayer request: $e');
       Helpers.showError('Failed to delete request', title: 'Error');
+    }
+  }
+
+  Future<void> _loadReported() async {
+    final saved = await StorageService.getStringList(_reportedKey);
+    if (saved != null) reportedRequestIds.addAll(saved);
+  }
+
+  /// Reports a request as inappropriate. It disappears for this member at
+  /// once; the church reviews it, and it is hidden for everyone after a few
+  /// reports.
+  Future<void> reportRequest(String id, {String? reason}) async {
+    try {
+      final data = <String, dynamic>{
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      };
+      if (!authService.isLoggedIn.value) {
+        data['device_fingerprint'] = await authService.getOrCreateDeviceId();
+      }
+      final response = await apiClient.postData(
+        ApiConstants.reportPrayerRequest(id),
+        data,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        reportedRequestIds.add(id);
+        await StorageService.setStringList(_reportedKey, reportedRequestIds.toList());
+        requests.removeWhere((item) => item.id == id);
+        Helpers.showSuccess(
+          'Thank you. The church will review this request.',
+          title: 'Reported',
+        );
+      } else {
+        Helpers.showError('Could not report the request. Please try again.', title: 'Error');
+      }
+    } catch (e) {
+      Helpers.showDebugLog('Error reporting prayer request: $e');
+      Helpers.showError('Could not report the request. Please try again.', title: 'Error');
     }
   }
 

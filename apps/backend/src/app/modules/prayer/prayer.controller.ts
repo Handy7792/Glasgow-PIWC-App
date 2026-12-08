@@ -95,6 +95,18 @@ const deleteRequest = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const reportRequest = catchAsync(async (req: Request, res: Response) => {
+  const { device_fingerprint, reason } = req.body || {};
+  const result = await PrayerService.reportRequest(req.params.id, req.user, device_fingerprint, reason);
+
+  sendResponse(res, {
+    success: true,
+    statusCode: StatusCodes.OK,
+    message: 'Thank you. The church will review this request.',
+    data: result,
+  });
+});
+
 const getStats = catchAsync(async (req: Request, res: Response) => {
   const churchId = req.churchId || (req.user?.role !== USER_ROLES.SUPER_ADMIN ? req.user?.church : undefined);
   const result = await PrayerService.getStats(churchId);
@@ -115,5 +127,6 @@ export const PrayerController = {
   prayForRequest,
   updateRequest,
   deleteRequest,
+  reportRequest,
   getStats,
 };

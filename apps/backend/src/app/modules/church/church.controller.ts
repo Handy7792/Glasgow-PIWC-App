@@ -16,7 +16,7 @@ const createChurch = catchAsync(async (req: Request, res: Response) => {
 });
 
 const registerChurch = catchAsync(async (req: Request, res: Response) => {
-  const result = await ChurchService.registerChurch(req.body);
+  const result = await ChurchService.registerChurch(req.body, req.user?.role === 'SUPER_ADMIN');
   sendResponse(res, {
     statusCode: StatusCodes.CREATED,
     success: true,
@@ -29,7 +29,7 @@ const getAllChurches = catchAsync(async (req: Request, res: Response) => {
   const filters = pick(req.query, ['searchTerm', 'isActive']);
   const paginationOptions = pick(req.query, ['page', 'limit', 'sortBy', 'sortOrder']);
 
-  const result = await ChurchService.getAllChurches(filters, paginationOptions);
+  const result = await ChurchService.getAllChurches(filters, paginationOptions, req.user?.role === 'SUPER_ADMIN');
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
@@ -41,7 +41,7 @@ const getAllChurches = catchAsync(async (req: Request, res: Response) => {
 
 const getChurchByIdOrSlug = catchAsync(async (req: Request, res: Response) => {
   const { idOrSlug } = req.params;
-  const result = await ChurchService.getChurchByIdOrSlug(idOrSlug);
+  const result = await ChurchService.getChurchByIdOrSlug(idOrSlug, req.user?.role === 'SUPER_ADMIN');
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,

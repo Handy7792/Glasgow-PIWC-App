@@ -54,10 +54,20 @@ export default function DashboardPage() {
   const isSuperAdmin = user?.role === "SUPER_ADMIN"
   const [data, setData] = useState<DashboardData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [pendingApproval, setPendingApproval] = useState(false)
 
   useEffect(() => {
     fetchDashboard()
   }, [])
+
+  // A self-registered church stays out of the app until it is approved
+  useEffect(() => {
+    const churchId = typeof user?.church === "string" ? user.church : user?.church?._id
+    if (isSuperAdmin || !churchId) return
+    apiFetch(`/churches/${churchId}`)
+      .then((res) => setPendingApproval(!!res?.success && res.data?.isActive === false))
+      .catch(() => {})
+  }, [user, isSuperAdmin])
 
   const fetchDashboard = async () => {
     try {
@@ -220,6 +230,15 @@ export default function DashboardPage() {
 
   return (
     <div className="flex-1 space-y-6 p-8 pt-6">
+      {pendingApproval && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <p className="font-semibold">Your church is waiting for approval</p>
+          <p className="mt-0.5">
+            You can add sermons, devotionals and events now. Your church will appear in the app, and you can send
+            notifications, once the platform team approves it.
+          </p>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>

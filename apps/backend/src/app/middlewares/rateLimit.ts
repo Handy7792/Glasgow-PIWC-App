@@ -10,6 +10,8 @@ type Options = {
   /** Separates the counters of different routes. */
   name: string;
   message?: string;
+  /** Count per IP only, ignoring the email in the body. */
+  ipOnly?: boolean;
 };
 
 type Bucket = { count: number; resetAt: number };
@@ -23,7 +25,7 @@ type Bucket = { count: number; resetAt: number };
  * throttled. Counters live in this process, which is fine for the single
  * PM2 instance this app runs as.
  */
-const rateLimit = ({ windowMs, max, name, message }: Options) => {
+const rateLimit = ({ windowMs, max, name, message, ipOnly }: Options) => {
   const buckets = new Map<string, Bucket>();
 
   // Drop expired counters so the map does not grow without bound.
@@ -37,7 +39,7 @@ const rateLimit = ({ windowMs, max, name, message }: Options) => {
   return (req: Request, _res: Response, next: NextFunction) => {
     const email =
       typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
-    const key = `${name}:${req.ip}:${email}`;
+    const key = ipOnly ? `${name}:${req.ip}` : `${name}:${req.ip}:${email}`;
     const now = Date.now();
 
     let bucket = buckets.get(key);

@@ -186,7 +186,8 @@ const sendNotificationToChurch = async (
   type: 'sermon' | 'devotional' | 'service_reminder' | 'custom',
   payload: { title: string; body: string; data?: { [key: string]: string } }
 ): Promise<INotificationLog> => {
-  const churches = await Church.find(churchId ? { _id: churchId } : {}).select('_id isDefault');
+  // Churches waiting for approval send nothing
+  const churches = await Church.find(churchId ? { _id: churchId, isActive: true } : { isActive: true }).select('_id isDefault');
   const topics = churches.map((c: any) => churchTopic(type, String(c._id)));
   if (!churchId || churches.some((c: any) => c.isDefault)) topics.push(type);
 

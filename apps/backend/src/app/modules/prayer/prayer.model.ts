@@ -39,6 +39,28 @@ const prayerRequestSchema = new Schema<IPrayerRequest, PrayerRequestModel>(
       type: String,
       default: null,
     },
+    // Reported requests: hidden after REPORT_HIDE_THRESHOLD reports until an
+    // admin looks at them, or straight away by an admin.
+    hidden: {
+      type: Boolean,
+      default: false,
+    },
+    report_count: {
+      type: Number,
+      default: 0,
+    },
+    reports: {
+      type: [
+        {
+          user_id: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+          device_fingerprint: { type: String, default: null },
+          reason: { type: String, maxlength: 300, default: '' },
+          createdAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+      select: false,
+    },
   },
   { timestamps: true }
 );

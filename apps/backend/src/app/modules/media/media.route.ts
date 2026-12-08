@@ -5,6 +5,9 @@ import path from 'path';
 import fs from 'fs';
 import auth from '../../middlewares/auth';
 import { USER_ROLES } from '../../../enums/user';
+import { StatusCodes } from 'http-status-codes';
+import ApiError from '../../../errors/ApiError';
+import rateLimit from '../../middlewares/rateLimit';
 
 const router = express.Router();
 
@@ -16,11 +19,27 @@ if (!fs.existsSync(uploadDir)) {
 
 const storage = multer.memoryStorage();
 
-const upload = multer({ storage: storage });
+// Images only (they go to ImgBB, which takes nothing else), with a size cap
+// so one upload cannot fill the server's memory.
+const imageUpload = (maxMb: number) =>
+  multer({
+    storage,
+    limits: { fileSize: maxMb * 1024 * 1024, files: 1 },
+    fileFilter: (_req, file, cb) => {
+      if (/^image\/(png|jpe?g|webp|gif|bmp|tiff|heic|heif|avif)$/.test(file.mimetype)) return cb(null, true);
+      cb(new ApiError(StatusCodes.BAD_REQUEST, 'Only image files can be uploaded'));
+    },
+  });
+const publicUpload = imageUpload(5);
+const upload = imageUpload(20);
+
+// The church registration form uploads its logo before an account exists
+const publicUploadLimit = rateLimit({ name: 'upload-public', windowMs: 60 * 60 * 1000, max: 10, ipOnly: true });
 
 router.post(
   '/upload-public',
-  upload.single('file'),
+  publicUploadLimit,
+  publicUpload.single('file'),
   MediaController.uploadMedia
 );
 

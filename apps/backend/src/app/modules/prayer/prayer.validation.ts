@@ -34,6 +34,15 @@ const deletePrayerRequestZodSchema = z.object({
   }).optional(),
 });
 
+const reportPrayerRequestZodSchema = z.object({
+  body: z
+    .object({
+      device_fingerprint: z.string().optional(),
+      reason: z.string().max(300).optional(),
+    })
+    .optional(),
+});
+
 const prayForRequestZodSchema = z.object({
   body: z.object({
     device_fingerprint: z.string({ required_error: 'Device fingerprint is required for unauthenticated users' })
@@ -45,5 +54,6 @@ export const PrayerValidation = {
   createPrayerRequestZodSchema,
   updatePrayerRequestZodSchema,
   deletePrayerRequestZodSchema,
-  prayForRequestZodSchema
+  prayForRequestZodSchema,
+  reportPrayerRequestZodSchema,
 };

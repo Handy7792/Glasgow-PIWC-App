@@ -2,6 +2,7 @@ import express from 'express';
 import { USER_ROLES } from '../../../enums/user';
 import auth from '../../middlewares/auth';
 import optionalAuth from '../../middlewares/optionalAuth';
+import rateLimit from '../../middlewares/rateLimit';
 import validateRequest from '../../middlewares/validateRequest';
 import { PrayerController } from './prayer.controller';
 import { PrayerValidation } from './prayer.validation';
@@ -29,7 +30,7 @@ router.get(
 
 router.get(
   '/requests/stats',
-  auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN),
+  auth(USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN, USER_ROLES.SUPER_ADMIN),
   PrayerController.getStats
 );
 
@@ -43,6 +44,17 @@ router.post(
   optionalAuth,
   validateRequest(PrayerValidation.prayForRequestZodSchema),
   PrayerController.prayForRequest
+);
+
+// A few reports per hour from one address
+const reportLimit = rateLimit({ name: 'prayer-report', windowMs: 60 * 60 * 1000, max: 20, ipOnly: true });
+
+router.post(
+  '/requests/:id/report',
+  reportLimit,
+  optionalAuth,
+  validateRequest(PrayerValidation.reportPrayerRequestZodSchema),
+  PrayerController.reportRequest
 );
 
 router.patch(

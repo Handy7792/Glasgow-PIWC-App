@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { toast } from "sonner"
-import { RefreshCw, Trash2, HeartIcon, ArchiveIcon, CheckCircleIcon, SmartphoneIcon } from "lucide-react"
+import { RefreshCw, Trash2, HeartIcon, ArchiveIcon, CheckCircleIcon, SmartphoneIcon, FlagIcon, EyeIcon, EyeOffIcon } from "lucide-react"
 import { PrayerMobilePreview } from "@/components/prayer-mobile-preview"
 import { apiFetch } from "@/lib/api"
 
@@ -61,6 +61,23 @@ export default function PrayerAdminPage() {
     }
   }
 
+  const handleSetHidden = async (id: string, hidden: boolean) => {
+    try {
+      const res = await apiFetch(`/prayer/requests/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ hidden })
+      })
+      if (res.success) {
+        toast.success(hidden ? 'Request hidden from the prayer wall' : 'Request is back on the prayer wall')
+        fetchDashboardData()
+      } else {
+        toast.error(res.message || 'Failed to update request')
+      }
+    } catch (err) {
+      toast.error('Failed to update request')
+    }
+  }
+
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to permanently delete this prayer request?')) return;
     
@@ -72,7 +89,7 @@ export default function PrayerAdminPage() {
         toast.success('Prayer request deleted successfully')
         fetchDashboardData()
       } else {
-        toast.error('Failed to delete request')
+        toast.error(res.message || 'Failed to delete request')
       }
     } catch (err) {
         toast.error('Failed to delete request')
@@ -136,7 +153,9 @@ export default function PrayerAdminPage() {
         <Card>
           <CardHeader>
             <CardTitle>Recent Prayer Requests</CardTitle>
-            <CardDescription>Manage active prayer requests submitted by users</CardDescription>
+            <CardDescription>
+              Members can report a request from the app. After 3 reports it is hidden until you show it again or delete it.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
@@ -146,6 +165,7 @@ export default function PrayerAdminPage() {
                   <TableHead>Author</TableHead>
                   <TableHead>Content</TableHead>
                   <TableHead>Prays</TableHead>
+                  <TableHead>Status</TableHead>
 
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -153,16 +173,16 @@ export default function PrayerAdminPage() {
               <TableBody>
                 {requests?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
                       No active prayer requests found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   requests?.map((req: any, index: number) => (
-                    <TableRow key={req._id || req.id || index}>
+                    <TableRow key={req.id || req._id || index} className={req.hidden ? 'bg-amber-50/60 dark:bg-amber-950/20' : ''}>
                       <TableCell className="whitespace-nowrap">{new Date(req.createdAt).toLocaleDateString()}</TableCell>
                       <TableCell className="font-medium">
-                        {req.is_anonymous ? 'Anonymous' : req.author_name || 'Anonymous'}
+                        {req.is_anonymous ? 'Anonymous' : req.real_author_name || req.author_name || 'Anonymous'}
                       </TableCell>
                       <TableCell className="max-w-[300px] truncate" title={req.content}>
                         {req.content}
@@ -173,8 +193,32 @@ export default function PrayerAdminPage() {
                         </Badge>
                       </TableCell>
 
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" onClick={() => handleDelete(req._id)} className="text-destructive">
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {req.hidden ? (
+                            <Badge className="bg-amber-500 text-slate-950">Hidden</Badge>
+                          ) : (
+                            <Badge variant="outline">Visible</Badge>
+                          )}
+                          {req.report_count > 0 && (
+                            <Badge variant="destructive" className="flex w-fit items-center gap-1">
+                              <FlagIcon className="h-3 w-3" /> {req.report_count} {req.report_count === 1 ? 'report' : 'reports'}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="text-right whitespace-nowrap">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleSetHidden(req.id || req._id, !req.hidden)}
+                          title={req.hidden ? 'Show on the prayer wall' : 'Hide from the prayer wall'}
+                        >
+                          {req.hidden ? <EyeIcon className="h-4 w-4" /> : <EyeOffIcon className="h-4 w-4" />}
+                          <span className="ml-1.5 text-xs">{req.hidden ? 'Show' : 'Hide'}</span>
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => handleDelete(req.id || req._id)} className="text-destructive" title="Delete">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </TableCell>

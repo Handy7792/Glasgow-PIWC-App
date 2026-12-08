@@ -17,8 +17,28 @@ const createRequest = async (
   return prayer;
 };
 
-const mapPrayerRequest = (prayer: any, is_prayed: boolean = false) => ({
+const REPORT_HIDE_THRESHOLD = 3;
+
+const ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN', 'CHURCH_ADMIN'];
+
+/** Super admin anywhere; a church admin only for their own church's requests. */
+const isAdminFor = (user: JwtPayload | undefined, prayer: any) => {
+  if (!user || !ADMIN_ROLES.includes(user.role)) return false;
+  if (user.role === 'SUPER_ADMIN') return true;
+  return !prayer.church || !user.church || String(prayer.church) === String(user.church);
+};
+
+const mapPrayerRequest = (prayer: any, is_prayed: boolean = false, forAdmin = false) => ({
   id: prayer._id,
+  ...(forAdmin
+    ? {
+        is_anonymous: prayer.is_anonymous,
+        real_author_name: prayer.author_name,
+        hidden: !!prayer.hidden,
+        report_count: prayer.report_count || 0,
+        status: prayer.status,
+      }
+    : {}),
   author_name: prayer.is_anonymous ? 'Anonymous' : prayer.author_name,
   content: prayer.content,
   pray_count: prayer.pray_count,
@@ -36,14 +56,18 @@ const getRequests = async (
   const skip = (page - 1) * limit;
 
   const churchFilter = churchId ? { church: churchId } : {};
+  // Admins also see hidden (reported) requests so they can review them
+  const forAdmin = !!user && ADMIN_ROLES.includes(user.role);
+  const filter: any = { status: 'active', ...churchFilter };
+  if (!forAdmin) filter.hidden = { $ne: true };
 
   const [data, total] = await Promise.all([
-    PrayerRequest.find({ status: 'active', ...churchFilter })
-      .sort({ createdAt: -1 })
+    PrayerRequest.find(filter)
+      .sort(forAdmin ? { hidden: -1, report_count: -1, createdAt: -1 } : { createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
-    PrayerRequest.countDocuments({ status: 'active', ...churchFilter }),
+    PrayerRequest.countDocuments(filter),
   ]);
 
   const totalPage = Math.ceil(total / limit);
@@ -62,7 +86,7 @@ const getRequests = async (
 
   return {
     meta: { page, limit, totalPage, total },
-    data: data.map(p => mapPrayerRequest(p, interactionSet.has(p._id.toString()))),
+    data: data.map(p => mapPrayerRequest(p, interactionSet.has(p._id.toString()), forAdmin)),
   };
 };
 
@@ -174,13 +198,26 @@ const updateRequest = async (
   // Authorization check
   const isOwner = user && prayer.author_user_id?.toString() === user.id;
   const isGuestOwner = !prayer.author_user_id && deviceFingerprint && prayer.device_fingerprint === deviceFingerprint;
-  const isAdmin = user && (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN');
+  const isAdmin = isAdminFor(user, prayer);
 
   if (!isOwner && !isGuestOwner && !isAdmin) {
     throw new ApiError(StatusCodes.FORBIDDEN, 'You can only update your own prayer requests');
   }
 
-  const updated = await PrayerRequest.findByIdAndUpdate(id, payload, { new: true });
+  // Authors edit their words; only an admin can hide or show a request.
+  const allowed = isAdmin
+    ? ['content', 'is_anonymous', 'author_name', 'status', 'hidden']
+    : ['content', 'is_anonymous', 'author_name', 'status'];
+  const changes: any = Object.fromEntries(
+    Object.entries(payload || {}).filter(([k]) => allowed.includes(k))
+  );
+  // Showing a request again clears its reports
+  if (isAdmin && changes.hidden === false) {
+    changes.report_count = 0;
+    changes.reports = [];
+  }
+
+  const updated = await PrayerRequest.findByIdAndUpdate(id, changes, { new: true });
   return updated;
 };
 
@@ -193,7 +230,7 @@ const deleteRequest = async (id: string, user?: JwtPayload, deviceFingerprint?: 
   // Authorization check
   const isOwner = user && prayer.author_user_id?.toString() === user.id;
   const isGuestOwner = !prayer.author_user_id && deviceFingerprint && prayer.device_fingerprint === deviceFingerprint;
-  const isAdmin = user && (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN');
+  const isAdmin = isAdminFor(user, prayer);
 
   if (!isOwner && !isGuestOwner && !isAdmin) {
     throw new ApiError(StatusCodes.FORBIDDEN, 'You can only delete your own prayer requests');
@@ -203,6 +240,44 @@ const deleteRequest = async (id: string, user?: JwtPayload, deviceFingerprint?: 
   await PrayerInteraction.deleteMany({ prayer_request_id: id });
   const deleted = await PrayerRequest.findByIdAndDelete(id);
   return deleted;
+};
+
+/**
+ * A member reports a request as inappropriate. One report per member or
+ * device; after REPORT_HIDE_THRESHOLD reports the request is hidden from the
+ * wall until a church admin reviews it.
+ */
+const reportRequest = async (
+  id: string,
+  user?: JwtPayload,
+  deviceFingerprint?: string,
+  reason?: string
+) => {
+  if (!user && !deviceFingerprint) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, 'Device fingerprint is required');
+  }
+  const prayer = await PrayerRequest.findById(id).select('+reports');
+  if (!prayer) {
+    throw new ApiError(StatusCodes.NOT_FOUND, 'Prayer request not found');
+  }
+
+  const reports: any[] = (prayer as any).reports || [];
+  const already = reports.some((r) =>
+    user ? String(r.user_id) === String(user.id) : r.device_fingerprint === deviceFingerprint
+  );
+  if (!already) {
+    reports.push({
+      user_id: user ? user.id : null,
+      device_fingerprint: user ? null : deviceFingerprint,
+      reason: (reason || '').slice(0, 300),
+      createdAt: new Date(),
+    });
+    (prayer as any).reports = reports;
+    prayer.report_count = reports.length;
+    if (reports.length >= REPORT_HIDE_THRESHOLD) prayer.hidden = true;
+    await prayer.save();
+  }
+  return { reported: true };
 };
 
 const getStats = async (churchId?: any) => {
@@ -229,6 +304,7 @@ const getStats = async (churchId?: any) => {
 };
 
 export const PrayerService = {
+  reportRequest,
   createRequest,
   getRequests,
   getMyRequests,

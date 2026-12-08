@@ -1,24 +1,31 @@
 import express from 'express';
 import { USER_ROLES } from '../../../enums/user';
 import auth from '../../middlewares/auth';
+import optionalAuth from '../../middlewares/optionalAuth';
+import rateLimit from '../../middlewares/rateLimit';
 import validateRequest from '../../middlewares/validateRequest';
 import { ChurchController } from './church.controller';
 import { ChurchValidation } from './church.validation';
 
 const router = express.Router();
 
+// A few registrations per hour from one address
+const registerLimit = rateLimit({ name: 'church-register', windowMs: 60 * 60 * 1000, max: 5, ipOnly: true });
+
 // Public: Get all churches for app selector & landing page
-router.get('/', ChurchController.getAllChurches);
+router.get('/', optionalAuth, ChurchController.getAllChurches);
 
 // Public: Self-service church onboarding
 router.post(
   '/register',
+  registerLimit,
+  optionalAuth,
   validateRequest(ChurchValidation.registerChurchZodSchema),
   ChurchController.registerChurch
 );
 
 // Public: Get church profile by id or slug
-router.get('/:idOrSlug', ChurchController.getChurchByIdOrSlug);
+router.get('/:idOrSlug', optionalAuth, ChurchController.getChurchByIdOrSlug);
 
 // Protected: Super Admin creates church manually
 router.post(
