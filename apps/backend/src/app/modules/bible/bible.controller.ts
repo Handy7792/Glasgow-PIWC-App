@@ -26,6 +26,19 @@ const markVerseOfTheDayRead = catchAsync(async (req: Request, res: Response) => 
   });
 });
 
+const getVerseHistory = catchAsync(async (req: Request, res: Response) => {
+  const version = parseInt(req.query.version as string, 10) || undefined;
+  const limit = Math.min(Math.max(parseInt(req.query.limit as string, 10) || 60, 1), 120);
+  const userId = req.user?.id ? String(req.user.id) : undefined;
+  const result = await BibleService.getVerseHistory(version, req.churchId, userId, limit);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Verse history retrieved successfully',
+    data: result,
+  });
+});
+
 const getBooks = catchAsync(async (req: Request, res: Response) => {
   const versionId = parseInt(req.query.version as string, 10) || 111;
   const versionMeta = await BibleService.getVersionMetadata(versionId);
@@ -166,6 +179,7 @@ const syncVersions = catchAsync(async (req: Request, res: Response) => {
 export const BibleController = {
   getVerseOfTheDay,
   markVerseOfTheDayRead,
+  getVerseHistory,
   getBooks,
   getChapters,
   getVerses,

@@ -130,7 +130,7 @@ class DevotionalsView extends GetView<DevotionalsController> {
                 color: AppTheme.primaryColor,
                 child: Obx(() {
                   if (controller.isLoading.value &&
-                      controller.devotionalsList.isEmpty) {
+                      controller.feed.isEmpty) {
                     return ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 0),
@@ -182,7 +182,7 @@ class DevotionalsView extends GetView<DevotionalsController> {
                     );
                   }
 
-                  if (controller.devotionalsList.isEmpty) {
+                  if (controller.feed.isEmpty) {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
@@ -222,9 +222,9 @@ class DevotionalsView extends GetView<DevotionalsController> {
                       horizontal: 20.w,
                       vertical: 0,
                     ),
-                    itemCount: controller.devotionalsList.length + 1,
+                    itemCount: controller.feed.length + 1,
                     itemBuilder: (context, index) {
-                      if (index == controller.devotionalsList.length) {
+                      if (index == controller.feed.length) {
                         return Obx(() {
                           if (controller.isLoadMore.value) {
                             return Padding(
@@ -240,7 +240,14 @@ class DevotionalsView extends GetView<DevotionalsController> {
                         });
                       }
 
-                      final item = controller.devotionalsList[index];
+                      final entry = controller.feed[index];
+                      if (entry.verse != null) {
+                        return _VerseCard(
+                          item: entry.verse!,
+                          onTap: () => controller.openVerse(entry.verse!),
+                        );
+                      }
+                      final item = entry.devotional!;
                       final isSelected = item.isRead ?? false;
 
                       return GestureDetector(
@@ -368,6 +375,134 @@ class DevotionalsView extends GetView<DevotionalsController> {
                   );
                 }),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A day's verse of the day in the list (the one the home screen showed).
+class _VerseCard extends StatelessWidget {
+  final VerseHistoryItem item;
+  final VoidCallback onTap;
+
+  const _VerseCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final read = item.isRead;
+    final verse = item.verse;
+    final label = verse.versionLabel != null
+        ? '${verse.reference} (${verse.versionLabel})'
+        : verse.reference;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: EdgeInsets.only(bottom: 16.h),
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: read ? AppTheme.accentBlue : AppTheme.containerColor,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(
+            color: read
+                ? AppTheme.accentBlue
+                : AppTheme.warningColor.withValues(alpha: 0.35),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 80.w,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    item.dayLabel,
+                    style: TextStyle(
+                      color: read ? AppTheme.warningColor : AppTheme.mutedTextColor,
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    item.dateLabel,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      color: read ? AppTheme.white : AppTheme.mutedTextColor,
+                      fontSize: 10.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 16.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.auto_stories_rounded, color: AppTheme.warningColor, size: 14.w),
+                      SizedBox(width: 6.w),
+                      Text(
+                        'Verse of the day',
+                        style: TextStyle(
+                          color: AppTheme.white,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: read ? AppTheme.warningColor : AppTheme.accentBlue,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    '"${verse.text}"',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: read
+                          ? AppTheme.white.withValues(alpha: 0.8)
+                          : AppTheme.mutedTextColor,
+                      fontSize: 12.sp,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            if (read)
+              Padding(
+                padding: EdgeInsets.only(right: 4.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_rounded, color: AppTheme.warningColor, size: 18.w),
+                    Text(
+                      'Read',
+                      style: TextStyle(color: AppTheme.white, fontSize: 10.sp),
+                    ),
+                  ],
+                ),
+              ),
+            Icon(
+              Icons.chevron_right,
+              color: read ? AppTheme.white.withValues(alpha: 0.8) : AppTheme.mutedTextColor,
+              size: 20.w,
             ),
           ],
         ),

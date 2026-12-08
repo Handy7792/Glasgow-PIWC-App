@@ -526,19 +526,8 @@ const getDevotionalVerse = async (churchId: any, versionId: number) => {
   };
 };
 
-const getVerseOfTheDay = async (day?: number, requestedVersion?: number, churchId?: any) => {
-  const d = day && day >= 1 && day <= 366 ? Math.floor(day) : dayOfYearInLondon();
-  const versionId = await resolveVersionId(requestedVersion);
-
-  // A church can turn off the automatic verse to use its devotional's verse.
-  if (churchId) {
-    const info = await ChurchInfo.findOne({ church: churchId }).select('verse_of_the_day_auto').lean();
-    if (info && (info as any).verse_of_the_day_auto === false) {
-      const fromDevotional = await getDevotionalVerse(churchId, versionId);
-      if (fromDevotional) return fromDevotional;
-    }
-  }
-
+/** YouVersion's verse for a day of the year (1-366), cached. */
+const getAutoVerse = async (d: number, versionId: number, ttl = 86400): Promise<any> => {
   const cacheKey = `votd_${versionId}_${d}`;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
@@ -571,8 +560,91 @@ const getVerseOfTheDay = async (day?: number, requestedVersion?: number, churchI
   };
   if (!result.text) throw new ApiError(StatusCodes.BAD_GATEWAY, 'Verse text unavailable');
 
-  cache.set(cacheKey, result, 86400); // 24 hours
+  cache.set(cacheKey, result, ttl);
   return result;
+};
+
+const getVerseOfTheDay = async (day?: number, requestedVersion?: number, churchId?: any) => {
+  const d = day && day >= 1 && day <= 366 ? Math.floor(day) : dayOfYearInLondon();
+  const versionId = await resolveVersionId(requestedVersion);
+
+  // A church can turn off the automatic verse to use its devotional's verse.
+  if (churchId) {
+    const info = await ChurchInfo.findOne({ church: churchId }).select('verse_of_the_day_auto').lean();
+    if (info && (info as any).verse_of_the_day_auto === false) {
+      const fromDevotional = await getDevotionalVerse(churchId, versionId);
+      if (fromDevotional) return fromDevotional;
+    }
+  }
+
+  return getAutoVerse(d, versionId);
+};
+
+/** First day the app showed the automatic verse; the history starts here. */
+const VERSE_HISTORY_START = '2026-12-07';
+
+const londonTodayString = (): string => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const get = (t: string) => parts.find((p) => p.type === t)?.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+};
+
+const DAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Past verses of the day, newest first: one per day from the day the app
+ * started showing them up to today, so members can read any they missed.
+ * Empty when the church uses its devotionals' verses (those days are in the
+ * devotionals list already).
+ */
+const getVerseHistory = async (requestedVersion?: number, churchId?: any, userId?: string, limit = 60) => {
+  if (churchId) {
+    const info = await ChurchInfo.findOne({ church: churchId }).select('verse_of_the_day_auto').lean();
+    if (info && (info as any).verse_of_the_day_auto === false) return [];
+  }
+  const versionId = await resolveVersionId(requestedVersion);
+
+  const dates: string[] = [];
+  const start = Date.parse(`${VERSE_HISTORY_START}T00:00:00Z`);
+  for (let t = Date.parse(`${londonTodayString()}T00:00:00Z`); t >= start && dates.length < limit; t -= 86400000) {
+    dates.push(new Date(t).toISOString().split('T')[0]);
+  }
+
+  const readDates = new Set<string>();
+  if (userId && dates.length) {
+    const reads = await VerseRead.find({ userId, date: { $in: dates } }).select('date').lean();
+    reads.forEach((r: any) => readDates.add(r.date));
+  }
+
+  const items: any[] = [];
+  // A few at a time so a long history does not flood YouVersion
+  for (let i = 0; i < dates.length; i += 5) {
+    const chunk = await Promise.all(
+      dates.slice(i, i + 5).map(async (date) => {
+        const dt = new Date(`${date}T00:00:00Z`);
+        const dayOfYear = Math.floor((dt.getTime() - Date.UTC(dt.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+        try {
+          // Past days never change: keep them for a week
+          const verse = await getAutoVerse(dayOfYear, versionId, i === 0 ? 86400 : 604800);
+          return {
+            ...verse,
+            date,
+            day_label: DAY_NAMES[dt.getUTCDay()],
+            date_label: `${MONTH_NAMES[dt.getUTCMonth()]} ${dt.getUTCDate()}, ${dt.getUTCFullYear()}`,
+            is_read: readDates.has(date),
+          };
+        } catch (e) {
+          console.error(`[Bible] Verse history: no verse for ${date}`, e);
+          return null;
+        }
+      })
+    );
+    chunk.forEach((c) => c && items.push(c));
+  }
+  return items;
 };
 
 /** Records that a member opened today's verse (once per day). */
@@ -592,6 +664,7 @@ const markVerseOfTheDayRead = async (userId: string, churchId?: any) => {
 export const BibleService = {
   getVerseOfTheDay,
   markVerseOfTheDayRead,
+  getVerseHistory,
   getBooks,
   getChapters,
   getVerses,

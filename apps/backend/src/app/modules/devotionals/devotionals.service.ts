@@ -184,6 +184,7 @@ const getDevotionals = async (page: number = 1, limit: number = 20, includeDraft
           title: d.title,
           dayLabel: calculateDayLabel(dateStr),
           date: dateStr ? new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Unassigned',
+          dateISO: dateStr || '',
           scriptureRef: d.scriptureRef,
           reflectionPreview: d.reflection ? d.reflection.substring(0, 100) + '...' : '',
           isRead

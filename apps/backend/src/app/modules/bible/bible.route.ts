@@ -1,6 +1,7 @@
 import express from 'express';
 import { USER_ROLES } from '../../../enums/user';
 import auth from '../../middlewares/auth';
+import optionalAuth from '../../middlewares/optionalAuth';
 import { BibleController } from './bible.controller';
 
 const router = express.Router();
@@ -13,6 +14,7 @@ router.get('/books/:bookId/chapters', BibleController.getChapters);
 router.get('/books/:bookId/chapters/:chapter', BibleController.getVerses);
 router.get('/search', BibleController.searchBible);
 router.get('/verse-of-the-day', BibleController.getVerseOfTheDay);
+router.get('/verse-of-the-day/history', optionalAuth, BibleController.getVerseHistory);
 router.post(
   '/verse-of-the-day/read',
   auth(USER_ROLES.USER, USER_ROLES.GUEST, USER_ROLES.ADMIN, USER_ROLES.CHURCH_ADMIN, USER_ROLES.SUPER_ADMIN),
