@@ -192,47 +192,94 @@ class HomeView extends GetView<HomeController> {
             final church = Get.find<ChurchService>().activeChurch;
             final name = church?.name ?? 'PIWC Stoneyburn';
             final logoUrl = church?.logoUrl;
-            return InkWell(
-              onTap: () => ChurchPickerView.showModal(context),
-              borderRadius: BorderRadius.circular(12.r),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44.w,
-                    height: 44.w,
-                    padding: EdgeInsets.all(2.w),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                    child: ClipOval(
-                      child: (logoUrl != null && logoUrl.isNotEmpty)
-                          ? CachedNetworkImage(
-                              imageUrl: logoUrl,
-                              fit: BoxFit.cover,
-                              errorWidget: (_, __, ___) => Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
-                            )
-                          : Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
+            // Tapping the church opens the church picker; the swap badge and
+            // the arrow show that the church can be changed.
+            return Semantics(
+              button: true,
+              label: 'Change church, current church $name',
+              excludeSemantics: true,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.14))),
+                  child: InkWell(
+                    onTap: () => ChurchPickerView.showModal(context),
+                    customBorder: const StadiumBorder(),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(4.w, 4.w, 12.w, 4.w),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Container(
+                                width: 44.w,
+                                height: 44.w,
+                                padding: EdgeInsets.all(2.w),
+                                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                                child: ClipOval(
+                                  child: (logoUrl != null && logoUrl.isNotEmpty)
+                                      ? CachedNetworkImage(
+                                          imageUrl: logoUrl,
+                                          fit: BoxFit.cover,
+                                          errorWidget: (_, __, ___) => Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
+                                        )
+                                      : Image.asset(ImagePaths.appLogo, fit: BoxFit.cover),
+                                ),
+                              ),
+                              Positioned(
+                                right: -3.w,
+                                bottom: -3.w,
+                                child: Container(
+                                  width: 20.w,
+                                  height: 20.w,
+                                  decoration: BoxDecoration(
+                                    color: HomePalette.yellow,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: HomePalette.navy, width: 2),
+                                  ),
+                                  child: Icon(Icons.swap_horiz_rounded, size: 12.w, color: HomePalette.navy),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(width: 12.w),
+                          Flexible(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: _sans(size: 16.sp, color: Colors.white, weight: FontWeight.w700),
+                                      ),
+                                    ),
+                                    SizedBox(width: 2.w),
+                                    Icon(Icons.keyboard_arrow_down_rounded, size: 20.w, color: HomePalette.yellow),
+                                  ],
+                                ),
+                                Text(
+                                  'The Church of Pentecost UK',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _sans(size: 12.sp, color: Colors.white.withValues(alpha: 0.75)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _sans(size: 16.sp, color: Colors.white, weight: FontWeight.w700),
-                        ),
-                        Text(
-                          'The Church of Pentecost UK',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _sans(size: 12.sp, color: Colors.white.withValues(alpha: 0.75)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             );
           }),
@@ -272,8 +319,10 @@ class HomeView extends GetView<HomeController> {
               ? 'Good afternoon,'
               : 'Good evening,';
 
+      // The greeting shrinks to fit next to the ring ("Good afternoon," is
+      // the longest), so the two never overlap.
       return Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -284,17 +333,32 @@ class HomeView extends GetView<HomeController> {
                   style: _sans(size: 14.sp, color: Colors.white.withValues(alpha: 0.75), weight: FontWeight.w400),
                 ),
                 SizedBox(height: 4.h),
-                Text(greeting, style: _serif(size: 40.sp, color: Colors.white, height: 1.05)),
-                Text(
-                  firstName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _serif(size: 40.sp, color: HomePalette.yellow, style: FontStyle.italic, height: 1.1),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    greeting,
+                    maxLines: 1,
+                    style: _serif(size: 38.sp, color: Colors.white, height: 1.1),
+                  ),
+                ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    firstName,
+                    maxLines: 1,
+                    style: _serif(size: 38.sp, color: HomePalette.yellow, style: FontStyle.italic, height: 1.15),
+                  ),
                 ),
               ],
             ),
           ),
-          _buildWeekRing(),
+          SizedBox(width: 16.w),
+          Padding(
+            padding: EdgeInsets.only(top: 18.h),
+            child: _buildWeekRing(),
+          ),
         ],
       );
     });
@@ -310,26 +374,34 @@ class HomeView extends GetView<HomeController> {
         onTap: () => Get.toNamed(AppRoutes.DEVOTIONALS),
         child: Obx(() {
           final progress = controller.devotionalProgress.value.clamp(0, 7);
-          return SizedBox(
-            width: 78.w,
-            height: 78.w,
+          return Container(
+            width: 74.w,
+            height: 74.w,
+            // Dark fill so the ring stands out over the light header circle
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: HomePalette.navy.withValues(alpha: 0.7),
+            ),
             child: Stack(
               alignment: Alignment.center,
               children: [
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: progress / 7,
-                    strokeWidth: 7.w,
-                    strokeCap: StrokeCap.round,
-                    backgroundColor: Colors.white.withValues(alpha: 0.15),
-                    valueColor: const AlwaysStoppedAnimation(HomePalette.yellow),
+                Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.all(3.w),
+                    child: CircularProgressIndicator(
+                      value: progress / 7,
+                      strokeWidth: 6.w,
+                      strokeCap: StrokeCap.round,
+                      backgroundColor: Colors.white.withValues(alpha: 0.18),
+                      valueColor: const AlwaysStoppedAnimation(HomePalette.yellow),
+                    ),
                   ),
                 ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('$progress/7', style: _sans(size: 17.sp, color: Colors.white, weight: FontWeight.w800)),
-                    Text('this week', style: _sans(size: 9.sp, color: Colors.white.withValues(alpha: 0.75))),
+                    Text('$progress/7', style: _sans(size: 17.sp, color: Colors.white, weight: FontWeight.w800, height: 1.1)),
+                    Text('this week', style: _sans(size: 9.sp, color: Colors.white.withValues(alpha: 0.8))),
                   ],
                 ),
               ],
