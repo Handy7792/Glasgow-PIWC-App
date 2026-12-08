@@ -42,6 +42,11 @@ class BibleController extends GetxController {
           final saved = versions.firstWhereOrNull((v) => v.id == savedId);
           if (saved?.abbreviation != null) {
             selectedVersionKey.value = saved!.abbreviation!;
+          } else {
+            // Otherwise start on the church's default version.
+            final defaultId = await _fetchDefaultVersionId();
+            final def = versions.firstWhereOrNull((v) => v.id == defaultId);
+            if (def?.abbreviation != null) selectedVersionKey.value = def!.abbreviation!;
           }
 
           if (versions.isNotEmpty && !versions.any((v) => v.abbreviation == selectedVersionKey.value)) {
@@ -62,6 +67,18 @@ class BibleController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  Future<int?> _fetchDefaultVersionId() async {
+    try {
+      final response = await apiClient.getData(ApiConstants.bibleSettings);
+      if (response.statusCode == 200 && response.data['data'] is Map) {
+        return int.tryParse('${response.data['data']['defaultVersionId']}');
+      }
+    } catch (e) {
+      Helpers.showDebugLog('Error fetching default bible version: $e');
+    }
+    return null;
   }
 
   Future<void> fetchBooks(int versionId) async {

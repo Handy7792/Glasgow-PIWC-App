@@ -33,6 +33,47 @@ try {
   console.error('Firebase admin initialization error', error);
 }
 
+// Firebase error codes meaning the app was uninstalled or the token is bad.
+const DEAD_TOKEN_CODES = new Set([
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+]);
+
+/**
+ * Sends to device tokens in batches of 500 (Firebase's limit per call),
+ * skips placeholder tokens and deletes tokens Firebase reports as dead.
+ */
+const sendToTokens = async (
+  allTokens: string[],
+  payload: { title: string; body: string; data?: { [key: string]: string } }
+): Promise<{ successCount: number; failureCount: number }> => {
+  const tokens = allTokens.filter((t) => typeof t === 'string' && t.length > 20 && t !== 'unknown');
+  let successCount = 0;
+  let failureCount = 0;
+  const dead: string[] = [];
+
+  for (let i = 0; i < tokens.length; i += 500) {
+    const batch = tokens.slice(i, i + 500);
+    const message: any = {
+      notification: { title: payload.title, body: payload.body },
+      tokens: batch,
+    };
+    if (payload.data) message.data = payload.data;
+
+    const response = await getMessaging().sendEachForMulticast(message);
+    successCount += response.successCount;
+    failureCount += response.failureCount;
+    response.responses.forEach((resp: any, idx: number) => {
+      if (!resp.success && DEAD_TOKEN_CODES.has(resp.error?.code)) dead.push(batch[idx]);
+    });
+  }
+
+  if (dead.length > 0) {
+    await NotificationToken.deleteMany({ token: { $in: dead } });
+  }
+  return { successCount, failureCount };
+};
+
 const saveDeviceToken = async (
   payload: INotificationToken
 ): Promise<INotificationToken> => {
@@ -62,37 +103,11 @@ const sendNotificationToAll = async (payload: {
     throw new ApiError(StatusCodes.NOT_FOUND, 'No device tokens found');
   }
 
-  const message: any = {
-    notification: {
-      title: payload.title,
-      body: payload.body,
-    },
-    tokens: tokens,
-  };
-
-  if (payload.data) {
-    message.data = payload.data;
-  }
-
   let successCount = 0;
   let failureCount = 0;
 
   try {
-    const response = await getMessaging().sendEachForMulticast(message);
-    successCount = response.successCount;
-    failureCount = response.failureCount;
-
-    // Log the failed tokens for debugging/cleaning up
-    if (failureCount > 0) {
-      const failedTokens: string[] = [];
-      response.responses.forEach((resp: any, idx: number) => {
-        if (!resp.success) {
-          failedTokens.push(tokens[idx]);
-        }
-      });
-      // Optionally, you can remove invalid tokens from the database here
-      // await NotificationToken.deleteMany({ token: { $in: failedTokens } });
-    }
+    ({ successCount, failureCount } = await sendToTokens(tokens, payload));
   } catch (error: any) {
     console.error('Error sending message:', error);
     throw new ApiError(
@@ -101,7 +116,7 @@ const sendNotificationToAll = async (payload: {
     );
   }
 
-  const logResult = await NotificationLog.create({
+const logResult = await NotificationLog.create({
     title: payload.title,
     body: payload.body,
     successCount,
@@ -171,42 +186,17 @@ const sendNotificationToUser = async (
     return null;
   }
 
-  const message: any = {
-    notification: {
-      title: payload.title,
-      body: payload.body,
-    },
-    tokens: tokens,
-  };
-
-  if (payload.data) {
-    message.data = payload.data;
-  }
-
   let successCount = 0;
   let failureCount = 0;
 
   try {
-    const response = await getMessaging().sendEachForMulticast(message);
-    successCount = response.successCount;
-    failureCount = response.failureCount;
-
-    if (failureCount > 0) {
-      const failedTokens: string[] = [];
-      response.responses.forEach((resp: any, idx: number) => {
-        if (!resp.success) {
-          failedTokens.push(tokens[idx]);
-        }
-      });
-      // Optionally clean up invalid tokens
-      // await NotificationToken.deleteMany({ token: { $in: failedTokens } });
-    }
+    ({ successCount, failureCount } = await sendToTokens(tokens, payload));
   } catch (error: any) {
     console.error(`Error sending message to user ${userId}:`, error);
     failureCount = tokens.length;
   }
 
-  const logResult = await NotificationLog.create({
+const logResult = await NotificationLog.create({
     title: payload.title,
     body: payload.body,
     successCount,
@@ -233,31 +223,17 @@ const sendNotificationToUsers = async (
     return null;
   }
 
-  const message: any = {
-    notification: {
-      title: payload.title,
-      body: payload.body,
-    },
-    tokens: tokens,
-  };
-
-  if (payload.data) {
-    message.data = payload.data;
-  }
-
   let successCount = 0;
   let failureCount = 0;
 
   try {
-    const response = await getMessaging().sendEachForMulticast(message);
-    successCount = response.successCount;
-    failureCount = response.failureCount;
+    ({ successCount, failureCount } = await sendToTokens(tokens, payload));
   } catch (error: any) {
     console.error(`Error sending message to users:`, error);
     failureCount = tokens.length;
   }
 
-  const logResult = await NotificationLog.create({
+const logResult = await NotificationLog.create({
     title: payload.title,
     body: payload.body,
     successCount,

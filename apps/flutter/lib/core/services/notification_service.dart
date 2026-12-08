@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/logger.dart';
 import '../../config/constants/api_constants.dart';
 import '../../config/routes/app_pages.dart';
+import '../../data/models/events_model.dart';
 import 'api_client.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:dio/dio.dart';
@@ -293,6 +294,17 @@ class NotificationService extends GetxService {
         if (id != null) {
           Get.toNamed(AppRoutes.SERMON_DETAILS, arguments: {'id': id});
         }
+      } else if (type == 'devotional') {
+        final id = data['devotionalId'];
+        Get.toNamed(AppRoutes.DEVOTIONALS_DETAILS, arguments: id is String && id.isNotEmpty ? id : null);
+      } else if (type == 'event') {
+        final id = data['eventId'];
+        if (id is String && id.isNotEmpty) {
+          // The details screen loads the full event by id.
+          Get.toNamed(AppRoutes.EVENT_DETAILS, arguments: EventModel.fromJson({'id': id}));
+        }
+      } else if (type == 'prayer') {
+        Get.toNamed(AppRoutes.PRAYER_WALL);
       } else if (type == 'service_reminder' || type == 'custom') {
         Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
       }

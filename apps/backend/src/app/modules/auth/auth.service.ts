@@ -49,13 +49,14 @@ const deviceInitToDB = async (payload: {
     });
   }
 
-  // Save or update the FCM token
-  const existingToken = await NotificationToken.findOne({ token: fcmToken });
+  // Save or update the FCM token ("unknown" = the phone had no token yet)
+  const existingToken =
+    fcmToken === 'unknown' ? null : await NotificationToken.findOne({ token: fcmToken });
   if (existingToken) {
     existingToken.user = user._id as any;
     if (platform) existingToken.platform = platform;
     await existingToken.save();
-  } else {
+  } else if (fcmToken !== 'unknown') {
     await NotificationToken.create({
       token: fcmToken,
       user: user._id,
@@ -84,8 +85,10 @@ const deviceInitToDB = async (payload: {
 };
 
 //login
-const loginUserFromDB = async (payload: ILoginData & { deviceId?: string }) => {
-  const { email, password, deviceId } = payload;
+const loginUserFromDB = async (
+  payload: ILoginData & { deviceId?: string; fcmToken?: string; platform?: 'android' | 'ios' | 'web' }
+) => {
+  const { email, password, deviceId, fcmToken, platform } = payload;
   debug('auth.login.db', { email });
   const isExistUser = await User.findOne({ email }).select('+password');
   if (!isExistUser) {
@@ -151,10 +154,24 @@ const loginUserFromDB = async (payload: ILoginData & { deviceId?: string }) => {
     // Link deviceId to the logged-in user
     await User.findByIdAndUpdate(isExistUser._id, { deviceId });
 
-    // Update all FCM tokens that were linked to the guest to point to logged-in user
-    await NotificationToken.updateMany(
-      { user: guestUser?._id },
-      { user: isExistUser._id }
+    // Move the guest's FCM tokens to the logged-in user. Only when a guest
+    // was found: a filter of { user: undefined } would match other people's
+    // tokens and send them this user's notifications.
+    if (guestUser) {
+      await NotificationToken.updateMany(
+        { user: guestUser._id },
+        { user: isExistUser._id }
+      );
+    }
+  }
+
+  // Link this phone's FCM token to the user, so personal notifications
+  // (event reminders, prayer updates) reach them.
+  if (typeof fcmToken === 'string' && fcmToken.length > 20 && fcmToken !== 'unknown') {
+    await NotificationToken.findOneAndUpdate(
+      { token: fcmToken },
+      { $set: { user: isExistUser._id, ...(platform ? { platform } : {}) } },
+      { upsert: true, new: true }
     );
   }
 

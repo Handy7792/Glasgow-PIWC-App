@@ -94,6 +94,7 @@ class ApiConstants {
   static const String bibleVersions = '/bible/versions';
   static const String bibleBooks = '/bible/books';
   static const String bibleVerseOfTheDay = '/bible/verse-of-the-day';
+  static const String bibleSettings = '/bible/settings';
   static String bibleChapters(String bookId, int versionId) =>
       '/bible/books/$bookId/chapters?version=$versionId';
   static String bibleVerses(String bookId, int chapter, int versionId) =>
