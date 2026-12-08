@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react"
 import Link from "next/link"
-import { Cormorant_Garamond, Manrope } from "next/font/google"
 import { useAuth } from "@/lib/auth-context"
 import { apiFetch } from "@/lib/api"
 import { GooglePlayIcon, AppleIcon } from "@church/ui"
@@ -22,8 +21,9 @@ import {
   X,
 } from "lucide-react"
 
-const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"] })
-const sans = Manrope({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] })
+// Same fonts as the app, loaded from Google Fonts in the root layout
+const serif = { className: "font-['Cormorant_Garamond',Georgia,serif]" }
+const sans = { className: "font-['Manrope',system-ui,sans-serif]" }
 
 // Same colours as the app
 const NAVY = "#0B1150"
