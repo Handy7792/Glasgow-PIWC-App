@@ -23,6 +23,8 @@ export interface IChurchInfo {
   default_sermon_notification?: boolean;
   default_devotional_notification?: boolean;
   devotional_appearance_time?: string;
+  /** true: YouVersion's daily verse; false: the verse of the day's devotional */
+  verse_of_the_day_auto?: boolean;
   default_event_notification?: boolean;
   default_prayer_notification?: boolean;
   default_service_reminder_notification?: boolean;

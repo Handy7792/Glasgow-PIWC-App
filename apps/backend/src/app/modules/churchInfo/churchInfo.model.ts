@@ -118,6 +118,10 @@ const ChurchInfoSchema = new Schema<IChurchInfo, ChurchInfoModel>(
       type: Boolean,
       default: true,
     },
+    verse_of_the_day_auto: {
+      type: Boolean,
+      default: true,
+    },
     sent_reminders: {
       type: [String],
       default: [],

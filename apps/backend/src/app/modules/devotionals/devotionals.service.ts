@@ -1,6 +1,7 @@
 import { StatusCodes } from 'http-status-codes';
 import ApiError from '../../../errors/ApiError';
 import { Devotional, DevotionalRead } from './devotionals.model';
+import { VerseRead } from '../bible/verseRead.model';
 import { IDevotional } from './devotionals.interface';
 import { ChurchInfo } from '../churchInfo/churchInfo.model';
 
@@ -374,8 +375,10 @@ const getStats = async (churchId?: any) => {
 
 const getProfileDevotionalSummary = async (userId: string) => {
   const reads = await DevotionalRead.find({ userId }).sort({ readAt: -1 }).lean();
-  
-  if (!reads.length) {
+  // Opening the verse of the day also counts as a day of reading.
+  const verseReads = await VerseRead.find({ userId }).select('date').lean();
+
+  if (!reads.length && !verseReads.length) {
     return {
       total_devotionals_read: 0,
       devotionals_streak_days: 0,
@@ -385,13 +388,13 @@ const getProfileDevotionalSummary = async (userId: string) => {
   }
 
   const total_devotionals_read = reads.length;
-  const last_read_date = reads[0].readAt;
+  const last_read_date = reads[0]?.readAt ?? null;
 
-  // Extract unique local dates (YYYY-MM-DD) from reads
-  const readDates = Array.from(new Set(reads.map(r => {
-    const d = new Date(r.readAt!);
-    return d.toISOString().split('T')[0];
-  }))).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+  // Unique days (YYYY-MM-DD) with a devotional read or a verse of the day read
+  const readDates = Array.from(new Set([
+    ...reads.map(r => new Date(r.readAt!).toISOString().split('T')[0]),
+    ...verseReads.map(v => v.date),
+  ])).sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
 
   let streak = 0;
   const today = new Date();

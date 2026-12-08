@@ -5,6 +5,9 @@ import ApiError from '../../../errors/ApiError';
 import { StatusCodes } from 'http-status-codes';
 import * as cheerio from 'cheerio';
 import config from '../../../config';
+import { ChurchInfo } from '../churchInfo/churchInfo.model';
+import { DevotionalsService } from '../devotionals/devotionals.service';
+import { VerseRead } from './verseRead.model';
 
 const cache = new NodeCache();
 
@@ -476,9 +479,65 @@ const resolveVersionId = async (requested?: number): Promise<number> => {
   throw new ApiError(StatusCodes.NOT_FOUND, 'No Bible version is enabled');
 };
 
-const getVerseOfTheDay = async (day?: number, requestedVersion?: number) => {
+/** "Psalm 23:1", "1 John 4:7-8" -> parts, or null. */
+const parseReference = (ref: string) => {
+  const m = /^\s*(.+?)\s+(\d+)\s*:\s*(\d+)(?:\s*[-–]\s*(\d+))?/.exec(ref || '');
+  if (!m) return null;
+  return { book: m[1], chapter: Number(m[2]), start: Number(m[3]), end: Number(m[4] || m[3]) };
+};
+
+/**
+ * The verse of the church's devotional for today, for churches that turned
+ * off the automatic verse. Null when the church has no devotional.
+ */
+const getDevotionalVerse = async (churchId: any, versionId: number) => {
+  let devotional: any;
+  try {
+    devotional = await DevotionalsService.getTodayDevotional(undefined, churchId);
+  } catch {
+    return null; // no devotional: use the automatic verse
+  }
+  const text = String(devotional?.scriptureQuote || '').replace(/\s+/g, ' ').trim();
+  if (!text) return null;
+
+  const ref = parseReference(devotional.scriptureRef || '');
+  let book: any = null;
+  if (ref) {
+    const books: any[] = (await getBooks(versionId)) as any[];
+    const name = ref.book.toLowerCase().replace(/\.$/, '');
+    book =
+      books.find((b) => [b.name, b.full_title, b.abbreviation, b.id].some((n) => String(n || '').toLowerCase().replace(/\.$/, '') === name)) ||
+      books.find((b) => String(b.name || '').toLowerCase().startsWith(name) || name.startsWith(String(b.name || '').toLowerCase()));
+  }
+  const version = await getVersionMetadata(versionId);
+
+  return {
+    source: 'devotional',
+    devotional_id: String(devotional.id),
+    text,
+    reference: devotional.scriptureRef || '',
+    book_id: book?.id || null,
+    book: book?.name || ref?.book || null,
+    chapter: book && ref ? ref.chapter : null,
+    verse_start: book && ref ? ref.start : null,
+    verse_end: book && ref ? ref.end : null,
+    chapters_count: book?.chapters_count || null,
+    version: { id: versionId, abbreviation: (version as any).abbreviation || null },
+  };
+};
+
+const getVerseOfTheDay = async (day?: number, requestedVersion?: number, churchId?: any) => {
   const d = day && day >= 1 && day <= 366 ? Math.floor(day) : dayOfYearInLondon();
   const versionId = await resolveVersionId(requestedVersion);
+
+  // A church can turn off the automatic verse to use its devotional's verse.
+  if (churchId) {
+    const info = await ChurchInfo.findOne({ church: churchId }).select('verse_of_the_day_auto').lean();
+    if (info && (info as any).verse_of_the_day_auto === false) {
+      const fromDevotional = await getDevotionalVerse(churchId, versionId);
+      if (fromDevotional) return fromDevotional;
+    }
+  }
 
   const cacheKey = `votd_${versionId}_${d}`;
   const cached = cache.get(cacheKey);
@@ -497,6 +556,7 @@ const getVerseOfTheDay = async (day?: number, requestedVersion?: number) => {
   const version = await getVersionMetadata(versionId);
 
   const result = {
+    source: 'auto',
     day: d,
     passage_id: passageId,
     text: String(passage?.content || '').replace(/\s+/g, ' ').trim(),
@@ -515,11 +575,23 @@ const getVerseOfTheDay = async (day?: number, requestedVersion?: number) => {
   return result;
 };
 
+/** Records that a member opened today's verse (once per day). */
+const markVerseOfTheDayRead = async (userId: string, churchId?: any) => {
+  const date = new Date().toISOString().split('T')[0];
+  await VerseRead.updateOne(
+    { userId, date },
+    { $setOnInsert: { userId, date, readAt: new Date(), ...(churchId ? { church: churchId } : {}) } },
+    { upsert: true }
+  );
+  return { date };
+};
+
 // ─────────────────────────────────────────────────────────────
 // Exports
 // ─────────────────────────────────────────────────────────────
 export const BibleService = {
   getVerseOfTheDay,
+  markVerseOfTheDayRead,
   getBooks,
   getChapters,
   getVerses,

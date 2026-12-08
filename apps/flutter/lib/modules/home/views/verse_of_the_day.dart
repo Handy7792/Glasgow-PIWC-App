@@ -1,50 +1,65 @@
-/// Today's verse as shown on the home screen: YouVersion's verse of the day
-/// from the backend, or a built-in verse when that cannot be loaded.
+/// Today's verse as shown on the home screen: from the backend (YouVersion's
+/// verse of the day, or the verse of the church's devotional when the church
+/// turned the automatic verse off), or a built-in verse when offline.
 class DailyVerse {
   final String text;
   final String reference;
-  final String bookId;
-  final String book;
-  final int chapter;
-  final int verseStart;
-  final int verseEnd;
+
+  /// Where the verse is in the Bible; null when a devotional's reference
+  /// could not be matched to a book (then the devotional is opened instead).
+  final String? bookId;
+  final String? book;
+  final int? chapter;
+  final int? verseStart;
+  final int? verseEnd;
   final int? chaptersCount;
 
-  /// Bible version of [text]; null for the built-in (KJV) fallback.
+  /// Bible version of [text]; null for the built-in (KJV) fallback and for a
+  /// devotional's own quote.
   final int? versionId;
   final String? versionLabel;
+
+  /// Set when the verse comes from the church's devotional of the day.
+  final String? devotionalId;
 
   const DailyVerse({
     required this.text,
     required this.reference,
-    required this.bookId,
-    required this.book,
-    required this.chapter,
-    required this.verseStart,
-    required this.verseEnd,
+    this.bookId,
+    this.book,
+    this.chapter,
+    this.verseStart,
+    this.verseEnd,
     this.chaptersCount,
     this.versionId,
     this.versionLabel,
+    this.devotionalId,
   });
+
+  bool get fromDevotional => devotionalId != null;
+  bool get hasChapter => bookId != null && chapter != null && verseStart != null;
 
   static DailyVerse? fromJson(Map<String, dynamic> j) {
     final text = (j['text'] ?? '').toString().trim();
-    final bookId = (j['book_id'] ?? '').toString();
+    final bookId = j['book_id']?.toString();
     final chapter = int.tryParse('${j['chapter']}');
     final start = int.tryParse('${j['verse_start']}');
-    if (text.isEmpty || bookId.isEmpty || chapter == null || start == null) return null;
+    final devotionalId = j['source'] == 'devotional' ? j['devotional_id']?.toString() : null;
+    final located = bookId != null && bookId.isNotEmpty && chapter != null && start != null;
+    if (text.isEmpty || (!located && devotionalId == null)) return null;
     final version = j['version'] is Map ? j['version'] as Map : const {};
     return DailyVerse(
       text: text,
       reference: (j['reference'] ?? '').toString(),
-      bookId: bookId,
-      book: (j['book'] ?? bookId).toString(),
-      chapter: chapter,
-      verseStart: start,
-      verseEnd: int.tryParse('${j['verse_end']}') ?? start,
+      bookId: located ? bookId : null,
+      book: located ? (j['book'] ?? bookId).toString() : null,
+      chapter: located ? chapter : null,
+      verseStart: located ? start : null,
+      verseEnd: located ? (int.tryParse('${j['verse_end']}') ?? start) : null,
       chaptersCount: int.tryParse('${j['chapters_count']}'),
       versionId: int.tryParse('${version['id']}'),
-      versionLabel: version['abbreviation']?.toString(),
+      versionLabel: devotionalId == null ? version['abbreviation']?.toString() : null,
+      devotionalId: devotionalId,
     );
   }
 

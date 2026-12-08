@@ -7,11 +7,21 @@ import { BibleService } from './bible.service';
 const getVerseOfTheDay = catchAsync(async (req: Request, res: Response) => {
   const day = parseInt(req.query.day as string, 10) || undefined;
   const version = parseInt(req.query.version as string, 10) || undefined;
-  const result = await BibleService.getVerseOfTheDay(day, version);
+  const result = await BibleService.getVerseOfTheDay(day, version, req.churchId);
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
     message: 'Verse of the day retrieved successfully',
+    data: result,
+  });
+});
+
+const markVerseOfTheDayRead = catchAsync(async (req: Request, res: Response) => {
+  const result = await BibleService.markVerseOfTheDayRead(String(req.user?.id), req.churchId);
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Verse of the day marked as read',
     data: result,
   });
 });
@@ -155,6 +165,7 @@ const syncVersions = catchAsync(async (req: Request, res: Response) => {
 
 export const BibleController = {
   getVerseOfTheDay,
+  markVerseOfTheDayRead,
   getBooks,
   getChapters,
   getVerses,

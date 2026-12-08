@@ -67,41 +67,61 @@ class DevotionalsView extends GetView<DevotionalsController> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top Banner Fixed Below AppBar
-            Container(
-              margin: EdgeInsets.only(
-                left: 20.w,
-                right: 20.w,
-                top: 24.h,
-                bottom: 24.h,
-              ),
-              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-              decoration: BoxDecoration(
-                color: AppTheme.containerColor,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: AppTheme.warningColor.withValues(alpha: 0.3),
+            // Top banner: opens today's devotional
+            GestureDetector(
+              onTap: () async {
+                await Get.toNamed(AppRoutes.DEVOTIONALS_DETAILS);
+                controller.fetchDevotionals(isRefresh: true);
+              },
+              child: Container(
+                margin: EdgeInsets.only(
+                  left: 20.w,
+                  right: 20.w,
+                  top: 24.h,
+                  bottom: 16.h,
                 ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.wb_sunny,
-                    color: AppTheme.warningColor,
-                    size: 24.w,
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+                decoration: BoxDecoration(
+                  color: AppTheme.containerColor,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(
+                    color: AppTheme.warningColor.withValues(alpha: 0.3),
                   ),
-                  SizedBox(width: 16.w),
-                  Expanded(
-                    child: Text(
-                      'Read today\'s devotional and start your day with God',
-                      style: TextStyle(
-                        color: AppTheme.accentBlue,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.wb_sunny,
+                      color: AppTheme.warningColor,
+                      size: 24.w,
+                    ),
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Read today\'s devotional and start your day with God',
+                            style: TextStyle(
+                              color: AppTheme.accentBlue,
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            'Missed a day? Previous devotionals are below.',
+                            style: TextStyle(
+                              color: AppTheme.mutedTextColor,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                    Icon(Icons.chevron_right, color: AppTheme.warningColor, size: 22.w),
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -166,13 +186,28 @@ class DevotionalsView extends GetView<DevotionalsController> {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
-                        SizedBox(height: 100.h),
+                        SizedBox(height: 80.h),
+                        Icon(Icons.menu_book_rounded, color: AppTheme.mutedTextColor, size: 48.w),
+                        SizedBox(height: 12.h),
                         Center(
                           child: Text(
-                            'No devotionals found',
+                            'No devotionals yet',
+                            style: TextStyle(
+                              color: AppTheme.white,
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: 6.h),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 40.w),
+                          child: Text(
+                            'Your church\'s daily devotionals will appear here, and you can read any you missed.',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppTheme.mutedTextColor,
-                              fontSize: 16.sp,
+                              fontSize: 13.sp,
                             ),
                           ),
                         ),
@@ -209,15 +244,13 @@ class DevotionalsView extends GetView<DevotionalsController> {
                       final isSelected = item.isRead ?? false;
 
                       return GestureDetector(
-                        onTap: () {
-                          if (item.id != null) {
-                            Get.toNamed(
-                              AppRoutes.DEVOTIONALS_DETAILS,
-                              arguments: item.id,
-                            );
-                          } else {
-                            Get.toNamed(AppRoutes.DEVOTIONALS_DETAILS);
-                          }
+                        onTap: () async {
+                          await Get.toNamed(
+                            AppRoutes.DEVOTIONALS_DETAILS,
+                            arguments: item.id,
+                          );
+                          // Show the new read state
+                          controller.fetchDevotionals(isRefresh: true);
                         },
                         child: Container(
                           margin: EdgeInsets.only(bottom: 16.h),
@@ -306,6 +339,20 @@ class DevotionalsView extends GetView<DevotionalsController> {
                                 ),
                               ),
                               SizedBox(width: 8.w),
+                              if (isSelected)
+                                Padding(
+                                  padding: EdgeInsets.only(right: 4.w),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.check_circle_rounded, color: AppTheme.warningColor, size: 18.w),
+                                      Text(
+                                        'Read',
+                                        style: TextStyle(color: AppTheme.white, fontSize: 10.sp),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               Icon(
                                 Icons.chevron_right,
                                 color: isSelected

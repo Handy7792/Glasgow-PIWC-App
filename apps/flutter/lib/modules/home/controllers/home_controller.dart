@@ -9,7 +9,6 @@ import 'package:handy/data/models/contact_mission_model.dart';
 import 'package:handy/core/services/storage_service.dart';
 
 import 'package:handy/core/services/api_client.dart';
-import 'package:handy/core/services/auth_service.dart';
 import 'package:handy/core/services/church_service.dart';
 import 'package:handy/core/utils/helpers.dart';
 import 'package:handy/config/constants/api_constants.dart';
@@ -135,10 +134,8 @@ class HomeController extends GetxController {
     fetchVerseOfTheDay();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => now.value = DateTime.now());
 
-    // Only fetch user-specific data if logged in
-    if (Get.find<AuthService>().isLoggedIn.value) {
-      fetchDevotionalSummary();
-    }
+    // Guests have an account too, so everyone gets a weekly count.
+    fetchDevotionalSummary();
 
     try {
       if (Get.isRegistered<ChurchService>()) {
@@ -194,16 +191,25 @@ class HomeController extends GetxController {
     }
   }
 
+  /// Counts today as a day of reading (once per day), then refreshes the ring.
+  Future<void> markVerseOfTheDayRead() async {
+    try {
+      await apiClient.postData(ApiConstants.bibleVerseOfTheDayRead, {});
+    } catch (e) {
+      Helpers.showDebugLog('Error marking verse of the day read: $e');
+    }
+    await fetchDevotionalSummary();
+  }
+
   Future<void> fetchDevotionalSummary() async {
     isLoadingDevotional.value = true;
     try {
       final response = await apiClient.getData(ApiConstants.devotionalsProfileSummary);
       if (response.statusCode == 200 || response.statusCode == 201) {
         if (response.data['data'] != null) {
-          int weekly = response.data['data']['weekly_progress'] ?? 0;
-          int streak = response.data['data']['devotionals_streak_days'] ?? 0;
-          // Fallback to streak if weekly_progress is not updating properly from backend
-          devotionalProgress.value = weekly > 0 ? weekly : (streak > 7 ? streak % 7 : streak);
+          // Days this week with the verse of the day or a devotional read.
+          final weekly = int.tryParse('${response.data['data']['weekly_progress']}') ?? 0;
+          devotionalProgress.value = weekly.clamp(0, 7);
         }
       }
     } catch (e) {
@@ -291,9 +297,7 @@ class HomeController extends GetxController {
     await fetchLiveStatus();
     await fetchVerseOfTheDay();
     now.value = DateTime.now();
-    if (Get.find<AuthService>().isLoggedIn.value) {
-      await fetchDevotionalSummary();
-    }
+    await fetchDevotionalSummary();
   }
 
   void toggleExpanded(int index) {

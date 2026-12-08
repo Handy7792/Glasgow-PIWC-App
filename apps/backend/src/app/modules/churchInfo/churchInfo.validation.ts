@@ -41,6 +41,7 @@ const updateChurchInfoZodSchema = z.object({
     default_sermon_notification: z.boolean().optional(),
     default_devotional_notification: z.boolean().optional(),
     devotional_appearance_time: z.string().optional(),
+    verse_of_the_day_auto: z.boolean().optional(),
     default_event_notification: z.boolean().optional(),
     default_prayer_notification: z.boolean().optional(),
     default_service_reminder_notification: z.boolean().optional(),

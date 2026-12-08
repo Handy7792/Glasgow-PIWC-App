@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:handy/modules/home/controllers/home_controller.dart';
 import 'package:handy/core/services/api_client.dart';
 import 'package:handy/core/utils/helpers.dart';
 import 'package:handy/config/constants/api_constants.dart';
@@ -82,6 +83,10 @@ class DevotionalsDetailsController extends GetxController {
             prayer: current.prayer,
             isRead: true, // Marked as read
           );
+        }
+        // Update the home screen's weekly ring
+        if (Get.isRegistered<HomeController>()) {
+          Get.find<HomeController>().fetchDevotionalSummary();
         }
       }
     } catch (e) {

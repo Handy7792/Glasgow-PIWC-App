@@ -264,7 +264,6 @@ class HomeView extends GetView<HomeController> {
     return Obx(() {
       final n = controller.now.value;
       final auth = Get.find<AuthService>();
-      final loggedIn = auth.isLoggedIn.value;
       final fullName = auth.currentUser.value?.name?.trim() ?? '';
       final firstName = fullName.isEmpty ? 'Beloved' : fullName.split(RegExp(r'\s+')).first;
       final greeting = n.hour < 12
@@ -295,17 +294,18 @@ class HomeView extends GetView<HomeController> {
               ],
             ),
           ),
-          if (loggedIn) _buildWeekRing(),
+          _buildWeekRing(),
         ],
       );
     });
   }
 
-  /// Devotionals read this week, as a ring ("3/7 this week").
+  /// Days this week the member read the verse of the day or a devotional,
+  /// as a ring ("3/7 this week").
   Widget _buildWeekRing() {
     return Semantics(
       button: true,
-      label: 'Devotionals this week',
+      label: 'Days read this week',
       child: GestureDetector(
         onTap: () => Get.toNamed(AppRoutes.DEVOTIONALS),
         child: Obx(() {
@@ -649,7 +649,10 @@ class HomeView extends GetView<HomeController> {
                         ),
                       ),
                       SizedBox(width: 8.w),
-                      Text('Read chapter', style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700)),
+                      Text(
+                        verse.fromDevotional && !verse.hasChapter ? 'Read devotional' : 'Read chapter',
+                        style: _sans(size: 14.sp, color: p.link, weight: FontWeight.w700),
+                      ),
                       Icon(Icons.chevron_right_rounded, size: 18.w, color: p.link),
                     ],
                   ),
@@ -662,8 +665,17 @@ class HomeView extends GetView<HomeController> {
     });
   }
 
-  /// Opens the verse's chapter in the app's Bible, scrolled to the verse.
+  /// Counts today as read, then opens the verse's chapter in the app's Bible
+  /// (scrolled to the verse), or the devotional it comes from.
   Future<void> _openVerse(DailyVerse verse) async {
+    controller.markVerseOfTheDayRead(); // updates the week ring
+
+    if (verse.fromDevotional && !verse.hasChapter) {
+      await Get.toNamed(AppRoutes.DEVOTIONALS_DETAILS, arguments: verse.devotionalId);
+      controller.fetchDevotionalSummary();
+      return;
+    }
+
     // Same version as the text shown; for the built-in verse, the member's
     // last chosen version, else the Bible screen picks one.
     var versionId = verse.versionId;
@@ -671,7 +683,7 @@ class HomeView extends GetView<HomeController> {
       final saved = await StorageService.getInt(HomeController.bibleVersionKey);
       if (saved > 0) versionId = saved;
     }
-    if (versionId == null) {
+    if (versionId == null || !verse.hasChapter) {
       Get.toNamed(AppRoutes.BIBLE);
       return;
     }
@@ -697,8 +709,9 @@ class HomeView extends GetView<HomeController> {
   Widget _buildQuickAccess(HomePalette p) {
     final List<(IconData, String, bool, VoidCallback)> items = [
       (Icons.favorite_border_rounded, 'Give', true, () => _nav.changeTab(2)),
-      (Icons.volunteer_activism_outlined, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
-      (Icons.menu_book_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
+      // Icons as in the design
+      (Icons.lock_outline_rounded, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
+      (Icons.add_box_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
       (Icons.play_circle_outline_rounded, 'Sermons', false, () => _nav.changeTab(1)),
     ];
     return Row(

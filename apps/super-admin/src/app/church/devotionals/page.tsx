@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { DevotionalsMobilePreview } from "@/components/devotionals-mobile-preview"
 import { apiFetch } from "@/lib/api"
@@ -34,6 +35,9 @@ export default function DevotionalsDashboard() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [appearanceTime, setAppearanceTime] = useState("00:00")
   const [isSavingSettings, setIsSavingSettings] = useState(false)
+  // Verse of the day on the app: automatic (YouVersion) or the devotional's verse
+  const [verseAuto, setVerseAuto] = useState(true)
+  const [isSavingVerse, setIsSavingVerse] = useState(false)
 
   useEffect(() => {
     fetchData()
@@ -50,7 +54,10 @@ export default function DevotionalsDashboard() {
       
       if (statsRes.success) setStats(statsRes.data)
       if (devRes.success) setDevotionals(devRes.data.devotionals)
-      if (infoRes.success) setAppearanceTime(infoRes.data.devotional_appearance_time || "00:00")
+      if (infoRes.success) {
+        setAppearanceTime(infoRes.data.devotional_appearance_time || "00:00")
+        setVerseAuto(infoRes.data.verse_of_the_day_auto !== false)
+      }
     } catch (error) {
       toast.error("Failed to load devotionals data")
     } finally {
@@ -89,6 +96,29 @@ export default function DevotionalsDashboard() {
     }
   }
 
+  const handleVerseAutoChange = async (value: boolean) => {
+    const previous = verseAuto
+    setVerseAuto(value)
+    try {
+      setIsSavingVerse(true)
+      const res = await apiFetch("/church-info/admin", {
+        method: "PUT",
+        body: JSON.stringify({ verse_of_the_day_auto: value })
+      })
+      if (res.success) {
+        toast.success(value ? "Automatic verse of the day turned on" : "The app now shows the verse of today's devotional")
+      } else {
+        setVerseAuto(previous)
+        toast.error(res.message || "Failed to save")
+      }
+    } catch (error) {
+      setVerseAuto(previous)
+      toast.error("An error occurred while saving")
+    } finally {
+      setIsSavingVerse(false)
+    }
+  }
+
   if (isLoading) {
     return <PageSkeleton />
   }
@@ -106,6 +136,36 @@ export default function DevotionalsDashboard() {
           </Button>
         </div>
       </div>
+
+      {/* VERSE OF THE DAY SETTING */}
+      <Card>
+        <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <BookIcon className="h-4 w-4 text-muted-foreground" />
+              <p className="font-semibold">Automatic verse of the day</p>
+              <Badge variant={verseAuto ? "default" : "secondary"}>{verseAuto ? "On" : "Off"}</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {verseAuto
+                ? "On: the app home screen shows a new verse every day, chosen automatically (YouVersion verse of the day)."
+                : "Off: the app home screen shows the Bible verse of today's devotional. If there is no devotional, the automatic verse is used."}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <label htmlFor="verse-auto" className="text-sm font-medium">
+              {verseAuto ? "Automatic" : "From devotional"}
+            </label>
+            <Switch
+              id="verse-auto"
+              checked={verseAuto}
+              disabled={isSavingVerse}
+              onCheckedChange={handleVerseAutoChange}
+              aria-label="Automatic verse of the day"
+            />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* STATS CARDS */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
