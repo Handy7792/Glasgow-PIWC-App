@@ -59,7 +59,33 @@ class NotificationService extends GetxService {
       AppLogger.debug("Error setting foreground presentation options: $e");
     }
     _handleFCMToken(); // Run in background so ApiClient can initialize
+    syncTopicSubscriptions(); // Run in background
     return this;
+  }
+
+  /// Topics the backend sends to (new sermons, devotionals, Sunday service
+  /// reminders, church announcements).
+  static const topics = ['sermon', 'devotional', 'service_reminder', 'custom'];
+
+  static String topicPrefKey(String topic) => 'notif_topic_$topic';
+
+  /// Joins every topic the member has not switched off (all of them by
+  /// default). Runs at every start, so members get notifications without
+  /// first opening the notification settings.
+  Future<void> syncTopicSubscriptions() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final topic in topics) {
+      final enabled = prefs.getBool(topicPrefKey(topic)) ?? true;
+      try {
+        if (enabled) {
+          await _fcm.subscribeToTopic(topic);
+        } else {
+          await _fcm.unsubscribeFromTopic(topic);
+        }
+      } catch (e) {
+        AppLogger.debug('Error syncing topic $topic: $e');
+      }
+    }
   }
 
   Future<void> _requestPermission() async {

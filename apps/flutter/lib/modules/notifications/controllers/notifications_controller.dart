@@ -1,6 +1,8 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:handy/core/services/notification_service.dart';
 import 'package:handy/core/services/auth_service.dart';
 import 'package:handy/core/services/api_client.dart';
 import 'package:handy/config/constants/api_constants.dart';
@@ -67,6 +69,11 @@ class NotificationController extends GetxController {
   }
 
   Future<void> _syncTopic(String topic, bool subscribe) async {
+    // Remember the choice so the app keeps it at every start.
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(NotificationService.topicPrefKey(topic), subscribe);
+    } catch (_) {}
     try {
       if (subscribe) {
         await FirebaseMessaging.instance.subscribeToTopic(topic);
