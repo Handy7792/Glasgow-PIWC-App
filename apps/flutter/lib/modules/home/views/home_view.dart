@@ -779,49 +779,59 @@ class HomeView extends GetView<HomeController> {
   // ---------------------------------------------------------- quick access
 
   Widget _buildQuickAccess(HomePalette p) {
-    // Two rows of four; Give keeps its own colour as in the design
-    final List<(IconData, String, bool, VoidCallback)> items = [
-      (Icons.play_circle_outline_rounded, 'Sermons', false, () => _nav.changeTab(1)),
-      (Icons.favorite_border_rounded, 'Give', true, () => _nav.changeTab(2)),
-      (Icons.volunteer_activism_outlined, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
-      (Icons.groups_outlined, 'Community', false, () => Get.toNamed(AppRoutes.COMMUNITY)),
-      (Icons.event_outlined, 'Events', false, () => _nav.changeTab(3)),
-      (Icons.wb_sunny_outlined, 'Devotional', false, () => Get.toNamed(AppRoutes.DEVOTIONALS)),
-      (Icons.menu_book_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
-      (Icons.live_tv_outlined, 'Watch live', false, () => Get.toNamed(AppRoutes.WATCH_LIVE)),
+    // Coloured gradient tiles with white icons, two rows of four
+    final List<(IconData, String, List<Color>, VoidCallback)> items = [
+      (Icons.video_library_rounded, 'Sermons', const [Color(0xFF4C6FFF), Color(0xFF2F54EB)], () => _nav.changeTab(1)),
+      (Icons.favorite_rounded, 'Give', const [Color(0xFFFF6B6B), Color(0xFFFF4757)], () => _nav.changeTab(2)),
+      (Icons.volunteer_activism_rounded, 'Prayer Request', const [Color(0xFFC77DFF), Color(0xFF9D4EDD)], () => Get.toNamed(AppRoutes.PRAYER_WALL)),
+      (Icons.groups_rounded, 'Community', const [Color(0xFF3AA99F), Color(0xFF00897B)], () => Get.toNamed(AppRoutes.COMMUNITY)),
+      (Icons.event_rounded, 'Events', const [Color(0xFF66BB6A), Color(0xFF388E3C)], () => _nav.changeTab(3)),
+      (Icons.menu_book_rounded, 'Devotionals', const [Color(0xFFFFA000), Color(0xFFF57C00)], () => Get.toNamed(AppRoutes.DEVOTIONALS)),
+      (Icons.book_rounded, 'Bible Devotional', const [Color(0xFF26A69A), Color(0xFF00796B)], () => Get.toNamed(AppRoutes.BIBLE)),
+      (Icons.videocam_rounded, 'Watch Live', const [Color(0xFFFF7043), Color(0xFFE64A19)], () => Get.toNamed(AppRoutes.WATCH_LIVE)),
     ];
 
-    Widget tile((IconData, String, bool, VoidCallback) item) {
-      return Material(
-        color: p.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20.r),
-          side: BorderSide(color: p.border),
-        ),
+    Widget tile((IconData, String, List<Color>, VoidCallback) item) {
+      return Semantics(
+        button: true,
+        label: item.$2,
         child: InkWell(
           onTap: item.$4,
-          borderRadius: BorderRadius.circular(20.r),
+          borderRadius: BorderRadius.circular(16.r),
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 4.w),
+            padding: EdgeInsets.symmetric(vertical: 4.h),
             child: Column(
               children: [
                 Container(
-                  width: 44.w,
-                  height: 44.w,
+                  width: 62.w,
+                  height: 62.w,
                   decoration: BoxDecoration(
-                    color: item.$3 ? p.giveBg : p.iconBg,
-                    borderRadius: BorderRadius.circular(14.r),
+                    borderRadius: BorderRadius.circular(20.r),
+                    gradient: LinearGradient(
+                      colors: item.$3,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: item.$3.last.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
                   ),
-                  child: Icon(item.$1, size: 22.w, color: item.$3 ? p.giveFg : p.iconFg),
+                  child: Icon(item.$1, size: 28.w, color: Colors.white),
                 ),
                 SizedBox(height: 8.h),
-                // Long labels ("Devotional", "Watch live") shrink to fit
-                FittedBox(
-                  fit: BoxFit.scaleDown,
+                // Two-word labels wrap onto a second line
+                SizedBox(
+                  height: 30.h,
                   child: Text(
                     item.$2,
-                    maxLines: 1,
-                    style: _sans(size: 12.sp, color: p.text, weight: FontWeight.w600),
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(size: 12.sp, color: p.text, weight: FontWeight.w600, height: 1.2),
                   ),
                 ),
               ],
@@ -833,11 +843,9 @@ class HomeView extends GetView<HomeController> {
 
     Widget row(int from) {
       return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (var i = from; i < from + 4; i++) ...[
-            if (i > from) SizedBox(width: 10.w),
-            Expanded(child: tile(items[i])),
-          ],
+          for (var i = from; i < from + 4; i++) Expanded(child: tile(items[i])),
         ],
       );
     }
@@ -845,7 +853,7 @@ class HomeView extends GetView<HomeController> {
     return Column(
       children: [
         row(0),
-        SizedBox(height: 10.h),
+        SizedBox(height: 14.h),
         row(4),
       ],
     );
