@@ -779,54 +779,74 @@ class HomeView extends GetView<HomeController> {
   // ---------------------------------------------------------- quick access
 
   Widget _buildQuickAccess(HomePalette p) {
+    // Two rows of four; Give keeps its own colour as in the design
     final List<(IconData, String, bool, VoidCallback)> items = [
-      (Icons.favorite_border_rounded, 'Give', true, () => _nav.changeTab(2)),
-      // Icons as in the design
-      (Icons.lock_outline_rounded, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
-      (Icons.add_box_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
       (Icons.play_circle_outline_rounded, 'Sermons', false, () => _nav.changeTab(1)),
+      (Icons.favorite_border_rounded, 'Give', true, () => _nav.changeTab(2)),
+      (Icons.volunteer_activism_outlined, 'Prayer', false, () => Get.toNamed(AppRoutes.PRAYER_WALL)),
+      (Icons.groups_outlined, 'Community', false, () => Get.toNamed(AppRoutes.COMMUNITY)),
+      (Icons.event_outlined, 'Events', false, () => _nav.changeTab(3)),
+      (Icons.wb_sunny_outlined, 'Devotional', false, () => Get.toNamed(AppRoutes.DEVOTIONALS)),
+      (Icons.menu_book_outlined, 'Bible', false, () => Get.toNamed(AppRoutes.BIBLE)),
+      (Icons.live_tv_outlined, 'Watch live', false, () => Get.toNamed(AppRoutes.WATCH_LIVE)),
     ];
-    return Row(
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) SizedBox(width: 12.w),
-          Expanded(
-            child: Material(
-              color: p.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22.r),
-                side: BorderSide(color: p.border),
-              ),
-              child: InkWell(
-                onTap: items[i].$4,
-                borderRadius: BorderRadius.circular(22.r),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16.h),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 46.w,
-                        height: 46.w,
-                        decoration: BoxDecoration(
-                          color: items[i].$3 ? p.giveBg : p.iconBg,
-                          borderRadius: BorderRadius.circular(14.r),
-                        ),
-                        child: Icon(items[i].$1, size: 22.w, color: items[i].$3 ? p.giveFg : p.iconFg),
-                      ),
-                      SizedBox(height: 10.h),
-                      Text(
-                        items[i].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _sans(size: 13.sp, color: p.text, weight: FontWeight.w600),
-                      ),
-                    ],
+
+    Widget tile((IconData, String, bool, VoidCallback) item) {
+      return Material(
+        color: p.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20.r),
+          side: BorderSide(color: p.border),
+        ),
+        child: InkWell(
+          onTap: item.$4,
+          borderRadius: BorderRadius.circular(20.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 4.w),
+            child: Column(
+              children: [
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    color: item.$3 ? p.giveBg : p.iconBg,
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child: Icon(item.$1, size: 22.w, color: item.$3 ? p.giveFg : p.iconFg),
+                ),
+                SizedBox(height: 8.h),
+                // Long labels ("Devotional", "Watch live") shrink to fit
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.$2,
+                    maxLines: 1,
+                    style: _sans(size: 12.sp, color: p.text, weight: FontWeight.w600),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
+        ),
+      );
+    }
+
+    Widget row(int from) {
+      return Row(
+        children: [
+          for (var i = from; i < from + 4; i++) ...[
+            if (i > from) SizedBox(width: 10.w),
+            Expanded(child: tile(items[i])),
+          ],
         ],
+      );
+    }
+
+    return Column(
+      children: [
+        row(0),
+        SizedBox(height: 10.h),
+        row(4),
       ],
     );
   }
