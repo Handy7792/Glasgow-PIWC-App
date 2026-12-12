@@ -5,6 +5,7 @@ export type IUser = {
   name?: string;
   role: USER_ROLES;
   church?: Types.ObjectId;
+  allChurchesAccess?: boolean;
   email?: string;
   password?: string;
   image?: string;

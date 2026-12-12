@@ -20,6 +20,7 @@ import { USER_ROLES } from '../../../enums/user';
 import { ResetToken } from '../resetToken/resetToken.model';
 import { User } from '../user/user.model';
 import { NotificationToken } from '../notification/notification.model';
+import { mergeGuestIntoUser } from './guestMerge';
 
 //device init - create guest user from deviceId
 const deviceInitToDB = async (payload: {
@@ -147,7 +148,13 @@ const loginUserFromDB = async (
     // Find the guest user with this deviceId and clean up
     const guestUser = await User.findOne({ deviceId, role: USER_ROLES.GUEST });
     if (guestUser && String(guestUser._id) !== String(isExistUser._id)) {
-      // Delete orphaned guest user (their data is lost since user chose to login to existing account)
+      // Keep what they did as a guest (saved sermons, RSVPs, reading
+      // progress, prayers, church) on the account, then remove the guest.
+      try {
+        await mergeGuestIntoUser(guestUser, isExistUser);
+      } catch (err) {
+        console.error('Failed to move guest data on sign-in:', err);
+      }
       await User.findByIdAndDelete(guestUser._id);
     }
 

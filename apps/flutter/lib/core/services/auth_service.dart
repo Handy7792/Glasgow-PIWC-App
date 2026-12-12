@@ -12,6 +12,7 @@ import '../../config/constants/storage_constants.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/models/user_model.dart';
 import 'notification_service.dart';
+import 'church_service.dart';
 import 'api_client.dart';
 
 /// ===================== AUTH SERVICE =====================
@@ -280,6 +281,10 @@ class AuthService extends GetxService {
       if (!isGuest) {
         isLoggedIn.value = true;
         await StorageService.setBool(StorageConstants.isLoggedIn, true);
+        // The account's church (and access) now applies on this phone.
+        if (Get.isRegistered<ChurchService>()) {
+          Get.find<ChurchService>().syncWithServer();
+        }
       }
     }
 

@@ -35,8 +35,18 @@ class SplashController extends GetxController {
       await _authService.initDevice();
     }
 
-    _isNavigated = true;
     final churchService = Get.find<ChurchService>();
+    if (churchService.activeChurch == null) {
+      // A church saved on the account (e.g. before reinstalling) skips the picker.
+      await churchService.syncWithServer().timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => false,
+      );
+    } else {
+      churchService.syncWithServer();
+    }
+
+    _isNavigated = true;
     if (churchService.activeChurch == null) {
       Get.offAllNamed(AppRoutes.CHURCH_PICKER);
     } else {

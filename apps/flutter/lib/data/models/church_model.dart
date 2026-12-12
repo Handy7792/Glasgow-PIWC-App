@@ -90,3 +90,39 @@ class ChurchModel {
         isDefault: true,
       );
 }
+
+/// A member's request to move church or to see every church.
+class ChurchRequestModel {
+  final String id;
+  final String type; // 'change' | 'all_access'
+  final String status; // 'pending' | 'approved' | 'rejected' | 'cancelled'
+  final String? toChurchName;
+  final String? reason;
+  final String? reviewNote;
+  final DateTime? createdAt;
+
+  ChurchRequestModel({
+    required this.id,
+    required this.type,
+    required this.status,
+    this.toChurchName,
+    this.reason,
+    this.reviewNote,
+    this.createdAt,
+  });
+
+  bool get isChange => type == 'change';
+
+  factory ChurchRequestModel.fromJson(Map<String, dynamic> json) {
+    final to = json['toChurch'];
+    return ChurchRequestModel(
+      id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'change',
+      status: json['status']?.toString() ?? 'pending',
+      toChurchName: to is Map ? to['name']?.toString() : null,
+      reason: json['reason']?.toString(),
+      reviewNote: json['reviewNote']?.toString(),
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '')?.toLocal(),
+    );
+  }
+}

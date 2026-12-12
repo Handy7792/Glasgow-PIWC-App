@@ -24,6 +24,12 @@ const userSchema = new Schema<IUser, UserModal>(
       ref: 'Church',
       index: true,
     },
+    // Members and guests are held to `church`; this lets a member see every
+    // church (granted by the super admin).
+    allChurchesAccess: {
+      type: Boolean,
+      default: false,
+    },
     email: {
       type: String,
       unique: true,

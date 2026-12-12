@@ -63,7 +63,10 @@ class ChurchPickerView extends GetView<ChurchPickerController> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
               child: Text(
-                'Choose a church to personalize your sermons, events, and community updates.',
+                isModal
+                    ? 'Choose a church to personalize your sermons, events, and community updates.'
+                    : 'Choose your church for sermons, events and community updates. '
+                        'Choose carefully: changing it later needs approval from the church office.',
                 style: TextStyle(
                   fontSize: 13.sp,
                   color: isDark ? Colors.white70 : Colors.black54,

@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import '../../../config/routes/app_pages.dart';
 import '../../../core/services/church_service.dart';
-import '../../church_picker/views/church_picker_view.dart';
+import '../../church_picker/views/change_church_sheet.dart';
 import 'package:handy/core/widgets/custom_gradient_header.dart';
 import '../controllers/more_controller.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -278,7 +278,7 @@ class MoreView extends GetView<MoreController> {
                   onTap: () {
                     final ctx = Get.context;
                     if (ctx != null) {
-                      ChurchPickerView.showModal(ctx);
+                      ChurchSwitcher.open(ctx);
                     }
                   },
                   borderRadius: BorderRadius.circular(16.r),

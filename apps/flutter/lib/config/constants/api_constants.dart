@@ -105,6 +105,11 @@ class ApiConstants {
   // Prayer Wall
   static const String prayerRequests = '/prayer/requests';
   static const String myPrayerRequests = '/prayer/requests/mine';
+
+  // Church lock: the member's saved church and requests to change it
+  static const String churchAccess = '/church-requests/me/access';
+  static const String myChurch = '/church-requests/me/church';
+  static const String churchRequests = '/church-requests';
   static String prayForRequest(String id) => '/prayer/requests/$id/pray';
   static String prayerRequest(String id) => '/prayer/requests/$id';
   static String reportPrayerRequest(String id) => '/prayer/requests/$id/report';

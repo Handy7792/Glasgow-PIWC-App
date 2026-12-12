@@ -235,6 +235,9 @@ class NotificationService extends GetxService with WidgetsBindingObserver {
     // Foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       AppLogger.debug('Got a message whilst in the foreground!');
+      if (message.data['type'] == 'church_request' && Get.isRegistered<ChurchService>()) {
+        Get.find<ChurchService>().syncWithServer();
+      }
       if (message.notification != null) {
         _showFCMNotification(message);
       }
@@ -374,6 +377,12 @@ class NotificationService extends GetxService with WidgetsBindingObserver {
         }
       } else if (type == 'prayer') {
         Get.toNamed(AppRoutes.PRAYER_WALL);
+      } else if (type == 'church_request') {
+        // Approved or declined: pick up the new church / access, then go home.
+        if (Get.isRegistered<ChurchService>()) {
+          Get.find<ChurchService>().syncWithServer();
+        }
+        Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
       } else if (type == 'service_reminder' || type == 'custom') {
         Get.offAllNamed(AppRoutes.BOTTOM_NAV_BAR);
       }

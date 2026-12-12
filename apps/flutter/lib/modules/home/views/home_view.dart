@@ -21,7 +21,7 @@ import '../../../core/utils/helpers.dart';
 import '../../../core/widgets/shimmers/event_card_shimmer.dart';
 import '../../../core/widgets/shimmers/sermon_card_shimmer.dart';
 import '../../bottom_nab_bar/controllers/bottom_nab_bar.dart';
-import '../../church_picker/views/church_picker_view.dart';
+import '../../church_picker/views/change_church_sheet.dart';
 import '../controllers/home_controller.dart';
 import 'verse_of_the_day.dart';
 
@@ -204,7 +204,7 @@ class HomeView extends GetView<HomeController> {
                   color: Colors.white.withValues(alpha: 0.06),
                   shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.14))),
                   child: InkWell(
-                    onTap: () => ChurchPickerView.showModal(context),
+                    onTap: () => ChurchSwitcher.open(context),
                     customBorder: const StadiumBorder(),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(4.w, 4.w, 12.w, 4.w),

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import '../../../config/routes/app_pages.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/utils/helpers.dart';
+import '../../../core/widgets/guest_signup_prompt.dart';
 
 import '../../home/controllers/home_controller.dart';
 import '../../sermons/controllers/sermons_controller.dart';
@@ -13,6 +14,13 @@ class BottomNavBarController extends GetxController {
   final AuthService _authService = Get.find();
 
   final currentIndex = 0.obs;
+
+  @override
+  void onReady() {
+    super.onReady();
+    // Guests: suggest an account so their activity isn't lost (max once a day).
+    GuestSignupPrompt.maybeShow();
+  }
 
   void changeTab(int index) {
     currentIndex.value = index;

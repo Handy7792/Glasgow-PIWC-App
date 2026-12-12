@@ -34,6 +34,8 @@ import {
   Calendar,
   CheckCircle2,
   AlertCircle,
+  Globe,
+  Loader2,
 } from "lucide-react";
 
 type ChurchInfo = {
@@ -55,6 +57,7 @@ type UserItem = {
   image?: string;
   createdAt?: string;
   church?: ChurchInfo | null;
+  allChurchesAccess?: boolean;
 };
 
 export default function UserManagementPage() {
@@ -65,6 +68,47 @@ export default function UserManagementPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
   const [search, setSearch] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+
+  // Church access dialog (which church a member is in, all-churches access)
+  const [accessUser, setAccessUser] = useState<UserItem | null>(null);
+  const [accessChurch, setAccessChurch] = useState("");
+  const [accessAll, setAccessAll] = useState(false);
+  const [churchOptions, setChurchOptions] = useState<ChurchInfo[]>([]);
+  const [isSavingAccess, setIsSavingAccess] = useState(false);
+
+  const openAccess = async (u: UserItem) => {
+    setAccessUser(u);
+    setAccessChurch(u.church?._id || "");
+    setAccessAll(u.allChurchesAccess === true);
+    if (churchOptions.length === 0) {
+      try {
+        const res = await apiFetch("/churches?isActive=true&limit=200");
+        setChurchOptions(res.data || []);
+      } catch {
+        toast.error("Failed to load churches");
+      }
+    }
+  };
+
+  const saveAccess = async () => {
+    if (!accessUser) return;
+    setIsSavingAccess(true);
+    try {
+      const body: Record<string, unknown> = { allChurchesAccess: accessAll };
+      if (accessChurch && accessChurch !== accessUser.church?._id) body.church = accessChurch;
+      await apiFetch(`/church-requests/users/${accessUser._id}/access`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      });
+      toast.success("Member updated");
+      setAccessUser(null);
+      fetchUsers();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update member");
+    } finally {
+      setIsSavingAccess(false);
+    }
+  };
 
   // Deletion modal state
   const [userToDelete, setUserToDelete] = useState<UserItem | null>(null);
@@ -81,7 +125,7 @@ export default function UserManagementPage() {
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      const res = await apiFetch("/user");
+      const res = await apiFetch("/user", { cache: "no-store" });
       if (res.data) {
         setUsers(res.data);
       }
@@ -385,7 +429,12 @@ export default function UserManagementPage() {
                             </div>
                           ) : (
                             <Badge variant="outline" className="text-xs text-muted-foreground">
-                              Platform Broad
+                              Not chosen yet
+                            </Badge>
+                          )}
+                          {user.allChurchesAccess && (
+                            <Badge className="mt-1 gap-1 bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100 text-[10px]">
+                              <Globe className="h-3 w-3" /> All churches
                             </Badge>
                           )}
                         </td>
@@ -410,7 +459,16 @@ export default function UserManagementPage() {
                               })
                             : "N/A"}
                         </td>
-                        <td className="p-4 align-middle text-right">
+                        <td className="p-4 align-middle text-right whitespace-nowrap">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 px-2"
+                            title="Church and all-churches access"
+                            onClick={() => openAccess(user)}
+                          >
+                            <Globe className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -729,6 +787,59 @@ export default function UserManagementPage() {
       </Tabs>
 
       {/* Delete Confirmation Dialog */}
+      <Dialog open={!!accessUser} onOpenChange={(open) => !open && setAccessUser(null)}>
+        <DialogContent className="sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Church access</DialogTitle>
+            <DialogDescription>
+              {accessUser?.name || accessUser?.email} — choose their church, and whether they can switch between all churches in the app.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Church</label>
+              <select
+                value={accessChurch}
+                onChange={(e) => setAccessChurch(e.target.value)}
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="" disabled>
+                  Not chosen yet
+                </option>
+                {churchOptions.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.city ? `${c.name} (${c.city})` : c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <label className="flex items-start gap-3 rounded-md border p-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={accessAll}
+                onChange={(e) => setAccessAll(e.target.checked)}
+              />
+              <span>
+                <span className="text-sm font-medium">Access to all churches</span>
+                <span className="block text-xs text-muted-foreground">
+                  They can switch to any church in the app without sending a request.
+                </span>
+              </span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAccessUser(null)} disabled={isSavingAccess}>
+              Cancel
+            </Button>
+            <Button onClick={saveAccess} disabled={isSavingAccess}>
+              {isSavingAccess && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!userToDelete} onOpenChange={(open) => !open && setUserToDelete(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

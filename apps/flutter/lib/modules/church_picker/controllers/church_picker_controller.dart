@@ -51,7 +51,26 @@ class ChurchPickerController extends GetxController {
   }
 
   Future<void> selectChurch(ChurchModel church, {bool isModal = false}) async {
-    await _churchService.setActiveChurch(church);
+    // The first choice is kept; ask before saving it.
+    if (!isModal && !_churchService.allChurchesAccess.value) {
+      final confirmed = await Get.dialog<bool>(
+        AlertDialog(
+          title: Text('Join ${church.name}?'),
+          content: const Text(
+            'This will be your church in the app. To change it later you will need to '
+            'send a request for the church office to approve.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Get.back(result: false), child: const Text('Go back')),
+            FilledButton(onPressed: () => Get.back(result: true), child: const Text('Join')),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    // Saved on the account too: members choose once, then send a request
+    // to change (unless they have access to all churches).
+    await _churchService.chooseChurch(church);
 
     // If controllers exist, reload content for newly active church
     if (Get.isRegistered<HomeController>()) {

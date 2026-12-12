@@ -4,6 +4,7 @@ import { Church } from '../modules/church/church.model';
 import { jwtHelper } from '../../helpers/jwtHelper';
 import config from '../../config';
 import { USER_ROLES } from '../../enums/user';
+import { getChurchAccess } from '../modules/churchRequest/churchAccess';
 
 // Extend Express Request interface locally or attach to req
 declare global {
@@ -37,6 +38,16 @@ export const churchContext = async (
         ) {
           req.churchId = new Types.ObjectId(ownChurch);
           return next();
+        }
+        // App members and guests are held to the church saved on their
+        // account (chosen once; changes go through an approved request),
+        // unless the super admin gave them access to every church.
+        if ((decoded?.role === USER_ROLES.USER || decoded?.role === USER_ROLES.GUEST) && decoded?.id) {
+          const access = await getChurchAccess(String(decoded.id));
+          if (access?.church && !access.allChurchesAccess && Types.ObjectId.isValid(access.church)) {
+            req.churchId = new Types.ObjectId(access.church);
+            return next();
+          }
         }
       } catch (e) {
         // Invalid token: the auth middleware rejects it later

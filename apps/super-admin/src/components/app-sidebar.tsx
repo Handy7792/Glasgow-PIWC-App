@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import {
+  ArrowLeftRight,
   LayoutDashboard,
   Shield,
   Film,
@@ -144,6 +145,11 @@ const superAdminNav = [
     title: "Platform Users",
     url: "/admin/users",
     icon: <User />,
+  },
+  {
+    title: "Church Requests",
+    url: "/admin/church-requests",
+    icon: <ArrowLeftRight />,
   },
   {
     title: "Media Library",
