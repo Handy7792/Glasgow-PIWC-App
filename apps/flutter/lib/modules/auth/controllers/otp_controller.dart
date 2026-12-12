@@ -93,7 +93,16 @@ class OtpController extends GetxController {
     try {
       if (isForgotPassword) {
         // For forgot password, resending means calling the forgot password API again
-        await _authService.forgotPassword(email);
+        final response = await _authService.forgotPassword(email);
+        if (response.statusCode != 200 && response.statusCode != 201) {
+          final data = response.data;
+          Helpers.showCustomSnackBar(
+            data is Map && data['message'] is String
+                ? data['message']
+                : 'Could not send a new code. Please try again.',
+          );
+          return;
+        }
       } else {
         // For signup verification, call resend verification email
         await _authService.resendOtp(email);

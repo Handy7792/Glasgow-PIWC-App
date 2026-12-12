@@ -106,7 +106,7 @@ const updateProfileToDB = async (
     const authentication = {
       isResetPassword: false,
       oneTimeCode: otp,
-      expireAt: new Date(Date.now() + 3 * 60000),
+      expireAt: new Date(Date.now() + 10 * 60000),
     };
     payload.authentication = authentication;
 

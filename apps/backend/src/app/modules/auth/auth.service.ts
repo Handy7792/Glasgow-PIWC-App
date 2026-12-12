@@ -192,22 +192,24 @@ const forgetPasswordToDB = async (email: string) => {
     throw new ApiError(StatusCodes.BAD_REQUEST, "User doesn't exist!");
   }
 
-  //send mail
+  //save to DB first, so the code in the email always works
   const otp = generateOTP();
-  const value = {
-    otp,
-    email: isExistUser.email,
-  };
-  const forgetPassword = emailTemplate.resetPassword(value as any);
-  emailHelper.sendEmail(forgetPassword);
-  debug('auth.forget_password.email_sent', { email });
-
-  //save to DB
   const authentication = {
     oneTimeCode: otp,
-    expireAt: new Date(Date.now() + 3 * 60000),
+    expireAt: new Date(Date.now() + OTP_VALID_MINUTES * 60000),
   };
   await User.findOneAndUpdate({ email }, { $set: { authentication } });
+
+  //send mail; say so if it could not be sent instead of leaving them waiting
+  const forgetPassword = emailTemplate.resetPassword({ otp, email: isExistUser.email } as any);
+  const sent = await emailHelper.sendEmail(forgetPassword);
+  if (!sent) {
+    throw new ApiError(
+      StatusCodes.SERVICE_UNAVAILABLE,
+      "We couldn't send the email with your code right now. Please try again later or contact your church office."
+    );
+  }
+  debug('auth.forget_password.email_sent', { email });
   otpFailures.delete(String(email).trim().toLowerCase());
   debug('auth.forget_password.saved', { email });
 };
@@ -215,6 +217,8 @@ const forgetPasswordToDB = async (email: string) => {
 // Wrong-code counter per email. After MAX_OTP_FAILURES wrong guesses the code
 // is wiped, so a 4-digit code cannot be brute-forced. A new code resets it.
 const MAX_OTP_FAILURES = 5;
+// How long an emailed code works; emails can take a few minutes to arrive.
+const OTP_VALID_MINUTES = 10;
 const otpFailures = new Map<string, number>();
 
 //verify email
@@ -448,7 +452,7 @@ export const AuthService = {
 
     const authentication = {
       oneTimeCode: otp,
-      expireAt: new Date(Date.now() + 3 * 60000),
+      expireAt: new Date(Date.now() + OTP_VALID_MINUTES * 60000),
     };
     await User.findOneAndUpdate(
       { _id: isExistUser._id },

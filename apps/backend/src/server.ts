@@ -9,6 +9,7 @@ import { seedChurchAdmin, seedSuperAdmin } from './DB/seedAdmin';
 import { seedApiCatalog } from './DB/seedApiCatalog';
 import { seedDefaultChurchAndMigrate } from './DB/seedDefaultChurchAndMigrate';
 import { socketHelper } from './helpers/socketHelper';
+import { emailHelper } from './helpers/emailHelper';
 import { startSundayServiceCron } from './app/cron/sundayServiceCron';
 import { startEventReminderCron } from './app/cron/eventReminderCron';
 import { startDevotionalCron } from './app/cron/devotionalCron';
@@ -51,6 +52,8 @@ async function main() {
     startSundayServiceCron();
     startEventReminderCron();
     startDevotionalCron();
+    // Logs whether password reset / sign-up codes can be emailed.
+    void emailHelper.checkEmailLogin();
     startYoutubeSermonSyncCron();
 
     const port =
