@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { SearchIcon, PlusIcon, MoreHorizontalIcon, PencilIcon, TrashIcon, SmartphoneIcon, EyeIcon } from "lucide-react";
+import { SearchIcon, PlusIcon, MoreHorizontalIcon, PencilIcon, TrashIcon, SmartphoneIcon, EyeIcon, RefreshCwIcon } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SermonsListMobilePreview } from "@/components/sermons-list-mobile-preview";
 import {
@@ -84,6 +84,21 @@ export default function SermonsPage() {
       }
     } catch (err: any) {
       toast.error(err.message || 'Failed to load sermons');
+    }
+  };
+
+  // New YouTube uploads are added every 30 minutes; this adds them now.
+  const [isSyncing, setIsSyncing] = useState(false);
+  const syncFromYoutube = async () => {
+    setIsSyncing(true);
+    try {
+      const res = await apiFetch('/sermons/sync-youtube', { method: 'POST', body: JSON.stringify({}) });
+      toast.success(res.message || 'Sermons synced from YouTube');
+      fetchSermons();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to sync from YouTube');
+    } finally {
+      setIsSyncing(false);
     }
   };
 
@@ -210,9 +225,14 @@ export default function SermonsPage() {
               <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search sermons..." className="pl-8" value={sermonSearch} onChange={(e) => setSermonSearch(e.target.value)} />
             </div>
-            <Button onClick={() => router.push('/church/sermons/add')}>
-              <PlusIcon className="mr-2 h-4 w-4" /> Add Sermon
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={syncFromYoutube} disabled={isSyncing} title="Sermons are also added from YouTube automatically every 30 minutes">
+                <RefreshCwIcon className={`mr-2 h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} /> {isSyncing ? 'Syncing…' : 'Sync from YouTube'}
+              </Button>
+              <Button onClick={() => router.push('/church/sermons/add')}>
+                <PlusIcon className="mr-2 h-4 w-4" /> Add Sermon
+              </Button>
+            </div>
           </div>
 
           <div className="rounded-md border bg-card">

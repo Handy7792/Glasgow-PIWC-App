@@ -78,7 +78,8 @@ const sendToTokens = async (
 const saveDeviceToken = async (
   payload: INotificationToken
 ): Promise<INotificationToken> => {
-  const updateData: any = { platform: payload.platform || 'android' };
+  const updateData: any = {};
+  if (payload.platform) updateData.platform = payload.platform;
   if (payload.user) {
     updateData.user = payload.user;
   }
@@ -183,7 +184,7 @@ export const churchTopic = (type: string, churchId: string) => `church_${churchI
  */
 const sendNotificationToChurch = async (
   churchId: string | null | undefined,
-  type: 'sermon' | 'devotional' | 'service_reminder' | 'custom',
+  type: 'sermon' | 'devotional' | 'service_reminder' | 'event' | 'custom',
   payload: { title: string; body: string; data?: { [key: string]: string } }
 ): Promise<INotificationLog> => {
   // Churches waiting for approval send nothing

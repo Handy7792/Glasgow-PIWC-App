@@ -129,9 +129,9 @@ class NotificationView extends GetView<NotificationController> {
                               _buildPreferenceItem(
                                 icon: Icons.calendar_month,
                                 iconBgColor: AppTheme.deepTeal,
-                                title: 'Event Reminders',
+                                title: 'Events',
                                 subtitle:
-                                    "1-hour reminder before events you've saved",
+                                    "New events, and reminders for events you've saved",
                                 value: controller.eventReminders.value,
                                 onChanged: (val) =>
                                     controller.eventReminders.value = val,

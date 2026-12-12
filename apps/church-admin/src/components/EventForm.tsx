@@ -38,6 +38,8 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
   const [previewTime, setPreviewTime] = useState(getInitialTime())
   const [previewLocation, setPreviewLocation] = useState(initialData?.location || "")
   const [previewDescription, setPreviewDescription] = useState(initialData?.description || "")
+  const [onlineLink, setOnlineLink] = useState(initialData?.onlineLink || "")
+  const isTeamsLink = /(^|\.)teams\.(microsoft|live)\.com/i.test((() => { try { return new URL(onlineLink.trim()).hostname } catch { return "" } })())
   const [previewImage, setPreviewImage] = useState(initialData?.image || "")
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false)
   const selectedCategory = categories.find(c => c.id === previewCategoryId || c._id === previewCategoryId)
@@ -51,6 +53,12 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
       return
     }
 
+    const link = onlineLink.trim()
+    if (link && !/^https:\/\/\S+$/i.test(link)) {
+      toast.error("The online meeting link must start with https://")
+      return
+    }
+
     const payload = {
       title: formData.get("title") as string,
       categoryId: previewCategoryId,
@@ -59,6 +67,8 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
       location: formData.get("location") as string,
       description: formData.get("description") as string,
       image: previewImage,
+      // An empty link on edit removes it from the event.
+      ...(link || initialData ? { onlineLink: link } : {}),
       isDraft: formData.get("isDraft") === "on",
     }
 
@@ -162,6 +172,22 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
             </div>
           </div>
           
+          <div className="space-y-2">
+            <Label htmlFor="onlineLink">Online meeting link (Microsoft Teams)</Label>
+            <Input
+              id="onlineLink"
+              name="onlineLink"
+              type="url"
+              inputMode="url"
+              placeholder="https://teams.microsoft.com/l/meetup-join/..."
+              value={onlineLink}
+              onChange={e => setOnlineLink(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Optional. Members see a &quot;Join on Teams&quot; button on the event in the app.
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="description">About Event</Label>
             <Textarea 
@@ -317,6 +343,14 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
                     </span>
                   </div>
                 </div>
+
+                {onlineLink.trim() && (
+                  <div className="p-4 border-b border-white/5">
+                    <div className="w-full rounded-lg bg-[#5B5FC7] text-white text-sm font-semibold py-2.5 text-center">
+                      {isTeamsLink ? "Join on Teams" : "Join online"}
+                    </div>
+                  </div>
+                )}
 
                 {/* Attending Row */}
                 <div className="flex items-center gap-4 p-4">

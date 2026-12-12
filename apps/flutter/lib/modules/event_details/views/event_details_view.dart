@@ -6,6 +6,7 @@ import '../controllers/event_details_controller.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import 'package:handy/core/widgets/custom_gradient_header.dart';
 import '../../../core/widgets/shimmers/details_shimmer.dart';
+import 'package:handy/core/utils/link_launcher.dart';
 
 class EventDetailsView extends GetView<EventDetailsController> {
   const EventDetailsView({super.key});
@@ -226,6 +227,32 @@ class EventDetailsView extends GetView<EventDetailsController> {
                               ],
                             ),
                           ),
+
+                          if (event.hasOnlineLink) ...[
+                            SizedBox(height: 20.h),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () => LinkLauncher.openWeb(event.onlineLink),
+                                icon: Icon(Icons.videocam_rounded, color: AppTheme.white, size: 22.w),
+                                label: Text(
+                                  LinkLauncher.isTeamsLink(event.onlineLink) ? 'Join on Teams' : 'Join online',
+                                  style: TextStyle(
+                                    color: AppTheme.white,
+                                    fontSize: 17.sp,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF5B5FC7), // Teams purple
+                                  padding: EdgeInsets.symmetric(vertical: 14.h),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
 
                           SizedBox(height: 32.h),
                           Text(

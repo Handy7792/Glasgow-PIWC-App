@@ -4,6 +4,25 @@ import { Event, EventCategory, EventRSVP } from './events.model';
 import { IEvent, IEventCategory } from './events.interface';
 import { Types } from 'mongoose';
 import { ChurchInfo } from '../churchInfo/churchInfo.model';
+import { NotificationService } from '../notification/notification.service';
+
+/** Tells the church's members about an event that has just been published. */
+const notifyNewEvent = async (event: any) => {
+  try {
+    const when = [event.date, event.time].filter(Boolean).join(' · ');
+    await NotificationService.sendNotificationToChurch(event.church ? String(event.church) : null, 'event', {
+      title: `New event: ${event.title}`,
+      body: [when, event.onlineLink ? 'Join in person or online' : event.location].filter(Boolean).join(' · '),
+      data: {
+        type: 'event',
+        eventId: String(event.id || event._id),
+        ...(event.image ? { image: String(event.image) } : {}),
+      },
+    });
+  } catch (err) {
+    console.error('Failed to send notification for new event:', err);
+  }
+};
 
 const mapEvent = (e: any, currentUserId?: string, rsvps: any[] = [], timezone: string = 'UTC') => {
   const dateObj = new Date(e.date);
@@ -84,6 +103,7 @@ const mapEvent = (e: any, currentUserId?: string, rsvps: any[] = [], timezone: s
     isPast,
     ...(e.description && { description: e.description }),
     ...(e.image && { image: e.image }),
+    ...(e.onlineLink && { onlineLink: e.onlineLink }),
     ...(e.isDraft !== undefined && { isDraft: e.isDraft }),
     ...(e.createdAt && { createdAt: e.createdAt }),
   };
@@ -229,15 +249,26 @@ const createEvent = async (payload: Partial<IEvent>) => {
   const populated = await Event.findById(result._id).populate('categoryId').lean();
   const churchInfo = await ChurchInfo.findOne().lean();
   const tz = churchInfo?.timezone || 'UTC';
-  return mapEvent(populated, undefined, [], tz);
+  const mapped = mapEvent(populated, undefined, [], tz);
+  if (!result.isDraft) void notifyNewEvent({ ...mapped, church: result.church });
+  return mapped;
 };
 
 const updateEvent = async (id: string, payload: Partial<IEvent>) => {
+  const before = await Event.findById(id).select('isDraft').lean();
+  if (!before) throw new ApiError(StatusCodes.NOT_FOUND, 'Event not found');
+  if (payload.onlineLink === '') {
+    delete payload.onlineLink;
+    (payload as any).$unset = { onlineLink: 1 };
+  }
   const updated = await Event.findByIdAndUpdate(id, payload, { new: true }).populate('categoryId').lean();
   if (!updated) throw new ApiError(StatusCodes.NOT_FOUND, 'Event not found');
   const churchInfo = await ChurchInfo.findOne().lean();
   const tz = churchInfo?.timezone || 'UTC';
-  return mapEvent(updated, undefined, [], tz);
+  const mapped = mapEvent(updated, undefined, [], tz);
+  // A draft that has just been published is new to members.
+  if (before.isDraft && updated.isDraft === false) void notifyNewEvent({ ...mapped, church: updated.church });
+  return mapped;
 };
 
 const deleteEvent = async (id: string) => {

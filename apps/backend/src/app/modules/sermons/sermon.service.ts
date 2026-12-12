@@ -6,8 +6,9 @@ import { ISermon } from './sermon.interface';
 import { Sermon } from './sermon.model';
 import { NotificationService } from '../notification/notification.service';
 
-const createSermon = async (payload: ISermon) => {
+const createSermon = async (payload: ISermon, options: { notify?: boolean } = {}) => {
   const result = await Sermon.create(payload);
+  if (options.notify === false) return result;
 
   // Send push notification automatically
   try {
@@ -63,7 +64,8 @@ const getAllSermons = async (
   const result = await Sermon.find(whereConditions)
     .populate('category', 'id name')
     .select('title speaker date duration_seconds thumbnail_url category')
-    .sort({ [sortBy]: sortOrder })
+    // Newest sermon first by its own date unless the caller picks a sort.
+    .sort(paginationOptions.sortBy ? { [sortBy]: sortOrder } : { date: -1, createdAt: -1 })
     .skip(skip)
     .limit(limit);
 
@@ -117,7 +119,7 @@ const getLatestSermons = async (limit: number = 3, churchId?: any) => {
   const result = await Sermon.find(query)
     .populate('category', 'id name')
     .select('title speaker date duration_seconds thumbnail_url category')
-    .sort({ createdAt: -1 })
+    .sort({ date: -1, createdAt: -1 })
     .limit(limit);
   
   return result;

@@ -4,6 +4,9 @@ import catchAsync from '../../../shared/catchAsync';
 import pick from '../../../shared/pick';
 import sendResponse from '../../../shared/sendResponse';
 import { SermonService } from './sermon.service';
+import { Church } from '../church/church.model';
+import { syncChurchSermons } from '../../cron/youtubeSermonSyncCron';
+import ApiError from '../../../errors/ApiError';
 
 import { USER_ROLES } from '../../../enums/user';
 
@@ -87,7 +90,28 @@ const getLatestSermons = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+/** Imports the church's new YouTube uploads as sermons right now. */
+const syncYoutubeSermons = catchAsync(async (req: Request, res: Response) => {
+  const churchId = req.churchId || req.body?.church;
+  if (!churchId) throw new ApiError(StatusCodes.BAD_REQUEST, 'No church selected');
+  const church = await Church.findById(churchId).select('_id name isDefault').lean();
+  if (!church) throw new ApiError(StatusCodes.NOT_FOUND, 'Church not found');
+  let result;
+  try {
+    result = await syncChurchSermons(church);
+  } catch (err: any) {
+    throw new ApiError(StatusCodes.BAD_GATEWAY, `YouTube: ${err?.message || 'request failed'}`);
+  }
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: `${result.created} new sermon(s) added, ${result.updated} updated`,
+    data: result,
+  });
+});
+
 export const SermonController = {
+  syncYoutubeSermons,
   createSermon,
   getAllSermons,
   getSermonById,

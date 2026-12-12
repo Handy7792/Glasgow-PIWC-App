@@ -975,9 +975,15 @@ class HomeView extends GetView<HomeController> {
                     overflow: TextOverflow.ellipsis,
                     style: _sans(size: 14.sp, color: p.muted, weight: FontWeight.w400),
                   ),
-                  if (s.duration.isNotEmpty) ...[
+                  if (s.duration.isNotEmpty || s.date != null) ...[
                     SizedBox(height: 4.h),
-                    Text(s.duration, style: _sans(size: 13.sp, color: p.muted, weight: FontWeight.w400)),
+                    Text(
+                      [
+                        if (s.date != null) DateFormat('d MMM yyyy').format(s.date!),
+                        if (s.duration.isNotEmpty) s.duration,
+                      ].join(' · '),
+                      style: _sans(size: 13.sp, color: p.muted, weight: FontWeight.w400),
+                    ),
                   ],
                 ],
               ),
@@ -1005,7 +1011,7 @@ class HomeView extends GetView<HomeController> {
 
   Widget _eventCard(HomePalette p, EventModel e) {
     final date = DateTime.tryParse(e.dateISO)?.toLocal() ?? DateTime.tryParse(e.date)?.toLocal();
-    final details = [_eventTime(e.time), e.location.trim()].where((s) => s.isNotEmpty).join(', ');
+    final details = [_eventTime(e.time), e.location.trim(), if (e.hasOnlineLink) 'Online too'].where((s) => s.isNotEmpty).join(', ');
     return _cardShell(
       p,
       onTap: () => Get.toNamed(AppRoutes.EVENT_DETAILS, arguments: e),

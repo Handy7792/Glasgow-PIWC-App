@@ -14,6 +14,8 @@ export type ISermon = {
   description?: string;
   tags?: string[];
   share_url?: string;
+  youtube_video_id?: string;
+  source?: 'manual' | 'youtube';
 };
 
 export type SermonModel = Model<ISermon>;

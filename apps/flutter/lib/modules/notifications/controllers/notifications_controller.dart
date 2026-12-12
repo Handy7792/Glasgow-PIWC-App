@@ -59,25 +59,32 @@ class NotificationController extends GetxController {
     }
     
     // Ensure Firebase topic subscriptions match loaded preferences
-    _syncTopic('service_reminder', sundayServiceReminder.value);
-    _syncTopic('sermon', newSermons.value);
-    _syncTopic('devotional', devotionalUpdates.value);
-    _syncTopic('custom', customNotifications.value);
+    await _syncTopics({
+      'service_reminder': sundayServiceReminder.value,
+      'sermon': newSermons.value,
+      'devotional': devotionalUpdates.value,
+      'custom': customNotifications.value,
+      'event': eventReminders.value,
+    });
     
     _isInitializing = false;
   }
 
   /// Saves the member's choice for [topic] and applies it to the selected
   /// church's notifications.
-  Future<void> _syncTopic(String topic, bool subscribe) async {
+  Future<void> _syncTopic(String topic, bool subscribe) => _syncTopics({topic: subscribe});
+
+  Future<void> _syncTopics(Map<String, bool> choices) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(NotificationService.topicPrefKey(topic), subscribe);
+      for (final entry in choices.entries) {
+        await prefs.setBool(NotificationService.topicPrefKey(entry.key), entry.value);
+      }
       if (Get.isRegistered<NotificationService>()) {
         await NotificationService.to.syncTopicSubscriptions();
       }
     } catch (e) {
-      Helpers.showDebugLog('Error syncing Firebase topic $topic: $e');
+      Helpers.showDebugLog('Error syncing Firebase topics $choices: $e');
     }
   }
 
@@ -85,7 +92,7 @@ class NotificationController extends GetxController {
     if (_isInitializing) return;
     
     // 1. Sync Firebase Topic if applicable
-    if (['sermon', 'devotional', 'service_reminder', 'custom'].contains(key)) {
+    if (NotificationService.topics.contains(key)) {
       await _syncTopic(key, value);
     }
     

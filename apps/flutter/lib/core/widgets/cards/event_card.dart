@@ -129,7 +129,7 @@ class EventCard extends StatelessWidget {
                       SizedBox(width: 8.w),
                       Expanded(
                         child: Text(
-                          event.location,
+                          event.hasOnlineLink ? '${event.location} · Online too' : event.location,
                           style: TextStyle(
                             color: AppTheme.white.withValues(alpha: 0.6),
                             fontSize: 13.sp,

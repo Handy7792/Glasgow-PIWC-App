@@ -312,6 +312,11 @@ export default function EventsDashboard() {
                           </TableCell>
                           <TableCell>
                             <div className="text-sm truncate max-w-[150px]">{event.location}</div>
+                            {event.onlineLink && (
+                              <a href={event.onlineLink} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-[#5B5FC7] hover:underline">
+                                Online link
+                              </a>
+                            )}
                           </TableCell>
                           <TableCell>
                             {event.isPast ? (

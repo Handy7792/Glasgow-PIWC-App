@@ -12,6 +12,7 @@ import { socketHelper } from './helpers/socketHelper';
 import { startSundayServiceCron } from './app/cron/sundayServiceCron';
 import { startEventReminderCron } from './app/cron/eventReminderCron';
 import { startDevotionalCron } from './app/cron/devotionalCron';
+import { startYoutubeSermonSyncCron } from './app/cron/youtubeSermonSyncCron';
 import { User } from './app/modules/user/user.model';
 
 // Set DNS resolution order to prefer IPv4 to avoid ECONNREFUSED/querySrv errors with MongoDB Atlas
@@ -50,6 +51,7 @@ async function main() {
     startSundayServiceCron();
     startEventReminderCron();
     startDevotionalCron();
+    startYoutubeSermonSyncCron();
 
     const port =
       typeof config.port === 'number' ? config.port : Number(config.port);

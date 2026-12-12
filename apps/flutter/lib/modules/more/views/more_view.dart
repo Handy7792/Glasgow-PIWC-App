@@ -11,6 +11,7 @@ import 'package:handy/core/widgets/custom_gradient_header.dart';
 import '../controllers/more_controller.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:handy/data/models/contact_mission_model.dart';
+import 'package:handy/core/utils/link_launcher.dart';
 
 class MoreView extends GetView<MoreController> {
   const MoreView({super.key});
@@ -226,6 +227,9 @@ class MoreView extends GetView<MoreController> {
     final website = data?.website?.trim().isNotEmpty == true
         ? data!.website!
         : 'Not Available';
+    final hasAddress = data?.address?.trim().isNotEmpty == true;
+    final hasEmail = data?.email?.trim().isNotEmpty == true;
+    final hasWebsite = LinkLauncher.webUri(data?.website) != null;
 
     return Container(
       padding: EdgeInsets.all(24.w),
@@ -305,7 +309,12 @@ class MoreView extends GetView<MoreController> {
             );
           }),
           SizedBox(height: 24.h),
-          _buildConnectRow(Icons.location_on, 'Address', address),
+          _buildConnectRow(
+            Icons.location_on,
+            'Address',
+            address,
+            onTap: hasAddress ? () => LinkLauncher.openMap(address) : null,
+          ),
           SizedBox(height: 20.h),
           _buildConnectRow(
             Icons.access_time,
@@ -313,41 +322,61 @@ class MoreView extends GetView<MoreController> {
             controller.formattedSundayService,
           ),
           SizedBox(height: 20.h),
-          _buildConnectRow(Icons.email, 'Email', email),
-          SizedBox(height: 20.h),
-          _buildConnectRow(Icons.language, 'Website', website),
-          SizedBox(height: 20.h),
           _buildConnectRow(
-            FontAwesomeIcons.youtube,
-            'YouTube',
-            _getSocialUrl(data, 'youtube'),
+            Icons.email,
+            'Email',
+            email,
+            onTap: hasEmail ? () => LinkLauncher.openEmail(email) : null,
           ),
           SizedBox(height: 20.h),
           _buildConnectRow(
-            FontAwesomeIcons.instagram,
-            'Instagram',
-            _getSocialUrl(data, 'instagram'),
+            Icons.language,
+            'Website',
+            hasWebsite ? _linkLabel(website) : website,
+            onTap: hasWebsite ? () => LinkLauncher.openWeb(website) : null,
           ),
+          for (final social in const [
+            (FontAwesomeIcons.youtube, 'YouTube', 'youtube'),
+            (FontAwesomeIcons.instagram, 'Instagram', 'instagram'),
+          ])
+            if (_getSocialUrl(data, social.$3) case final url?) ...[
+              SizedBox(height: 20.h),
+              _buildConnectRow(
+                social.$1,
+                social.$2,
+                _linkLabel(url),
+                onTap: () => LinkLauncher.openWeb(url),
+              ),
+            ],
         ],
       ),
     );
   }
 
-  String _getSocialUrl(ContactMissionModel? data, String platform) {
-    if (data?.socialLinks != null) {
-      for (var link in data!.socialLinks!) {
-        if (link.platform?.toLowerCase() == platform.toLowerCase() &&
-            link.url != null &&
-            link.url!.isNotEmpty) {
-          return link.url!;
-        }
+  /// The church's link for [platform], or null when it has none (or the
+  /// admin switched it off).
+  String? _getSocialUrl(ContactMissionModel? data, String platform) {
+    for (final link in data?.socialLinks ?? const <SocialLinkModel>[]) {
+      if (link.platform?.toLowerCase() == platform.toLowerCase() &&
+          link.isEnabled != false &&
+          LinkLauncher.webUri(link.url) != null) {
+        return link.url!.trim();
       }
     }
-    return 'Not Available';
+    return null;
   }
 
-  Widget _buildConnectRow(dynamic icon, String label, String value) {
-    return Row(
+  /// "https://www.instagram.com/piwcstoneyburn/" → "instagram.com/piwcstoneyburn".
+  String _linkLabel(String url) {
+    final uri = LinkLauncher.webUri(url);
+    if (uri == null) return url;
+    final host = uri.host.replaceFirst(RegExp(r'^(www|m)\.'), '');
+    final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+    return '$host$path';
+  }
+
+  Widget _buildConnectRow(dynamic icon, String label, String value, {VoidCallback? onTap}) {
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
@@ -385,6 +414,17 @@ class MoreView extends GetView<MoreController> {
           ),
         ),
       ],
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12.r),
+      child: Row(
+        children: [
+          Expanded(child: row),
+          Icon(Icons.open_in_new, color: AppTheme.white.withValues(alpha: 0.5), size: 16.w),
+        ],
+      ),
     );
   }
 

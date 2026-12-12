@@ -35,6 +35,9 @@ class EventModel {
   final String? description;
   final String? image;
 
+  /// Microsoft Teams (or other) meeting link for online / hybrid events.
+  final String? onlineLink;
+
   EventModel({
     required this.id,
     required this.title,
@@ -51,7 +54,10 @@ class EventModel {
     required this.isPast,
     this.description,
     this.image,
+    this.onlineLink,
   });
+
+  bool get hasOnlineLink => onlineLink != null && onlineLink!.trim().isNotEmpty;
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
     return EventModel(
@@ -70,6 +76,7 @@ class EventModel {
       isPast: json['isPast'] ?? false,
       description: json['description'],
       image: json['image'],
+      onlineLink: json['onlineLink'] is String ? json['onlineLink'] : null,
     );
   }
 
@@ -89,6 +96,7 @@ class EventModel {
     bool? isPast,
     String? description,
     String? image,
+    String? onlineLink,
   }) {
     return EventModel(
       id: id ?? this.id,
@@ -106,6 +114,7 @@ class EventModel {
       isPast: isPast ?? this.isPast,
       description: description ?? this.description,
       image: image ?? this.image,
+      onlineLink: onlineLink ?? this.onlineLink,
     );
   }
 }

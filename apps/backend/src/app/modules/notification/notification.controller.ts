@@ -7,7 +7,23 @@ import ApiError from '../../../errors/ApiError';
 import { Church } from '../church/church.model';
 
 const saveDeviceToken = catchAsync(async (req: Request, res: Response) => {
-  const result = await NotificationService.saveDeviceToken(req.body);
+  // Link the phone to the signed-in member (guests have an account too), so
+  // personal notifications such as event reminders reach it.
+  const { token } = req.body || {};
+  const platform = req.body?.platform || req.body?.deviceType;
+  if (typeof token !== 'string' || !token) {
+    throw new ApiError(StatusCodes.BAD_REQUEST, 'Token is required');
+  }
+  // "unknown" = the phone had no push token yet; nothing to save.
+  if (token === 'unknown' || token.length <= 20) {
+    return sendResponse(res, { statusCode: StatusCodes.OK, success: true, message: 'No device token to save', data: null });
+  }
+  const userId = (req.user as any)?.id;
+  const result = await NotificationService.saveDeviceToken({
+    token,
+    platform: ['android', 'ios', 'web'].includes(platform) ? platform : undefined,
+    user: userId || undefined,
+  } as any);
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,

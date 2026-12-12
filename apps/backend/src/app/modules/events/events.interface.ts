@@ -18,6 +18,7 @@ export interface IEvent {
   location: string;
   description: string;
   image?: string;
+  onlineLink?: string;
   isDraft: boolean;
   sent_reminders?: string[];
   createdAt?: Date;

@@ -25,6 +25,7 @@ const createEventZodSchema = z.object({
     location: z.string({ required_error: 'Location is required' }),
     description: z.string({ required_error: 'Description is required' }),
     image: z.string().optional(),
+    onlineLink: z.union([z.literal(''), z.string().trim().url('Must be a valid link').startsWith('https://', 'Link must start with https://')]).optional(),
     isDraft: z.boolean().optional(),
   }),
 });
@@ -38,6 +39,7 @@ const updateEventZodSchema = z.object({
     location: z.string().optional(),
     description: z.string().optional(),
     image: z.string().optional(),
+    onlineLink: z.union([z.literal(''), z.string().trim().url('Must be a valid link').startsWith('https://', 'Link must start with https://')]).optional(),
     isDraft: z.boolean().optional(),
   }),
 });

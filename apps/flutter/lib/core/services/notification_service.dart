@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:open_file/open_file.dart';
@@ -17,7 +18,7 @@ import 'package:path_provider/path_provider.dart';
 
 /// ===================== NOTIFICATION SERVICE =====================
 /// Service for Push Notifications (FCM) and Local Notifications (Downloads).
-class NotificationService extends GetxService {
+class NotificationService extends GetxService with WidgetsBindingObserver {
   static NotificationService get to => Get.find();
 
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
@@ -66,12 +67,26 @@ class NotificationService extends GetxService {
     if (Get.isRegistered<ChurchService>()) {
       ever(Get.find<ChurchService>().activeChurchRx, (_) => syncTopicSubscriptions());
     }
+    // Retry joining topics each time the app comes back, in case an earlier
+    // try failed (no network, or the iPhone had no push token yet).
+    WidgetsBinding.instance.addObserver(this);
     return this;
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) syncTopicSubscriptions();
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.onClose();
+  }
+
   /// Notification types the backend sends to topics (new sermons,
-  /// devotionals, Sunday service reminders, church announcements).
-  static const topics = ['sermon', 'devotional', 'service_reminder', 'custom'];
+  /// devotionals, Sunday service reminders, new events, announcements).
+  static const topics = ['sermon', 'devotional', 'service_reminder', 'event', 'custom'];
 
   static String topicPrefKey(String topic) => 'notif_topic_$topic';
   static const _subscribedChurchKey = 'notif_church_id';
@@ -94,6 +109,8 @@ class NotificationService extends GetxService {
   }
 
   Future<void> _syncTopics() async {
+    // iOS can only join topics once the phone has its APNs token.
+    if (Platform.isIOS && await getFcmTokenSafely() == null) return;
     final prefs = await SharedPreferences.getInstance();
     final churchId = Get.isRegistered<ChurchService>()
         ? Get.find<ChurchService>().activeChurch?.id
@@ -102,10 +119,11 @@ class NotificationService extends GetxService {
     // The old app version used one topic per type for everyone; this
     // version uses per-church topics instead.
     if (prefs.getBool(_legacyClearedKey) != true) {
+      var ok = true;
       for (final topic in topics) {
-        await _setTopic(topic, false);
+        ok = await _setTopic(topic, false) && ok;
       }
-      await prefs.setBool(_legacyClearedKey, true);
+      if (ok) await prefs.setBool(_legacyClearedKey, true);
     }
 
     final previous = prefs.getString(_subscribedChurchKey);
@@ -125,15 +143,18 @@ class NotificationService extends GetxService {
     await prefs.setString(_subscribedChurchKey, churchId);
   }
 
-  Future<void> _setTopic(String topic, bool subscribe) async {
+  /// Joins or leaves one topic; false when Firebase refused.
+  Future<bool> _setTopic(String topic, bool subscribe) async {
     try {
       if (subscribe) {
         await _fcm.subscribeToTopic(topic);
       } else {
         await _fcm.unsubscribeFromTopic(topic);
       }
+      return true;
     } catch (e) {
       AppLogger.debug('Error syncing topic $topic: $e');
+      return false;
     }
   }
 
@@ -400,6 +421,7 @@ class NotificationService extends GetxService {
       _fcm.onTokenRefresh.listen((newToken) {
         AppLogger.debug("FCM Token Refreshed: $newToken");
         _sendTokenToBackend(newToken);
+        syncTopicSubscriptions();
       });
     } catch (e) {
       AppLogger.debug("Error in _handleFCMToken: $e");
@@ -419,10 +441,11 @@ class NotificationService extends GetxService {
 
       final apiClient = Get.find<ApiClient>();
 
+      // The backend links the token to the signed-in account (guests have
+      // one too) from the request's sign-in token.
       final response = await apiClient.postData(ApiConstants.deviceToken, {
         "token": token,
         "platform": platform,
-        "user": null, // Guest users included
       });
 
       if (response.statusCode == 200 || response.statusCode == 201) {

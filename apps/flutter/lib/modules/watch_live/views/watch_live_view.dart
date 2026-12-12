@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -564,7 +565,11 @@ class WatchLiveView extends GetView<WatchLiveController> {
                               speaker: Get.isRegistered<ChurchService>()
                                   ? Get.find<ChurchService>().activeChurchName
                                   : 'Church Assembly',
-                              time: '${video.duration} · ${video.publishedAt}',
+                              time: [
+                                video.duration ?? '',
+                                if (DateTime.tryParse(video.publishedAt ?? '') != null)
+                                  DateFormat('d MMM yyyy').format(DateTime.parse(video.publishedAt!).toLocal()),
+                              ].where((t) => t.isNotEmpty).join(' · '),
                               thumbnailUrl: video.thumbnailUrl,
                               isSelected: isSelected,
                               onTap: () {
