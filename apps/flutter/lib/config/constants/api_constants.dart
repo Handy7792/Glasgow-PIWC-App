@@ -6,7 +6,7 @@ class ApiConstants {
   // - Debug runs (flutter run): the local backend. On a USB-connected phone run
   //   `adb reverse tcp:5000 tcp:5000` first.
   // - Override either: flutter run --dart-define=API_URL=http://192.168.1.20:5000/api/v1
-  static const String productionUrl = 'https://api.piwcglasgow.org/api/v1';
+  static const String productionUrl = 'https://api.copukscotland.org/api/v1';
   static const String localUrl = 'http://localhost:5000/api/v1';
   static const String baseUrl = String.fromEnvironment(
     'API_URL',

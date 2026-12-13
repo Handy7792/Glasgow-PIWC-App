@@ -1,4 +1,4 @@
-# Church admin site (piwcglasgow.org). Build from the repo root:
+# Church admin site (copukscotland.org). Build from the repo root:
 #   docker build -f apps/church-admin/Dockerfile --build-arg NEXT_PUBLIC_API_URL=... .
 
 # ---- 1. Install all workspace dependencies --------------------------------

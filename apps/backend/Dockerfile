@@ -1,4 +1,4 @@
-# Backend API (api.piwcglasgow.org). Build from the repo root:
+# Backend API (api.copukscotland.org). Build from the repo root:
 #   docker build -f apps/backend/Dockerfile .
 # Configuration comes from env vars at runtime (docker run --env-file).
 

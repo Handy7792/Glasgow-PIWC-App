@@ -5,7 +5,7 @@
 #
 # Download: open the run, then "Artifacts" -> android-apk.
 #
-# Release builds talk to the live API (https://api.piwcglasgow.org).
+# Release builds talk to the live API (https://api.copukscotland.org).
 #
 # Signing: with these four repository secrets the APK is signed with the
 # app's own key, so it can update the installed Play Store app:
@@ -129,7 +129,7 @@ jobs:
             echo "### Android APK"
             echo "- Version: \`${VERSION}\`"
             echo "- Signed with: ${SIGNING}"
-            echo "- API: https://api.piwcglasgow.org"
+            echo "- API: https://api.copukscotland.org"
             echo "- Download: **Artifacts → android-apk** below"
           } >> "$GITHUB_STEP_SUMMARY"
 

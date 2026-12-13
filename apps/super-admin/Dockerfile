@@ -1,4 +1,4 @@
-# Super admin site (admin.piwcglasgow.org). Build from the repo root:
+# Super admin site (admin.copukscotland.org). Build from the repo root:
 #   docker build -f apps/super-admin/Dockerfile --build-arg NEXT_PUBLIC_API_URL=... .
 
 # ---- 1. Install all workspace dependencies --------------------------------
