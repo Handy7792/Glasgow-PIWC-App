@@ -273,6 +273,22 @@ jobs:
             echo "env_b64=$ENV_B64"
           } >> "$GITHUB_OUTPUT"
 
+      # GitHub runners sometimes can't reach the VPS for a short while, which
+      # otherwise fails the job with "dial tcp ...:22: i/o timeout".
+      - name: Wait for SSH
+        env:
+          HOST: ${{ steps.server.outputs.host }}
+          PORT: ${{ steps.server.outputs.port }}
+        run: |
+          for i in $(seq 1 20); do
+            if timeout 10 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
+              echo "SSH port reachable (attempt $i)"; exit 0
+            fi
+            echo "SSH not reachable yet (attempt $i/20); retrying in 10s"; sleep 10
+          done
+          echo "::error::Cannot reach $HOST:$PORT from the GitHub runner. Check the VPS firewall (Hostinger panel) allows SSH from anywhere."
+          exit 1
+
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -333,6 +349,22 @@ jobs:
           [ -n "$PASS" ] && echo "::add-mask::$PASS"
           { echo "host=$HOST"; echo "user=$USER_NAME"; echo "port=$PORT"; echo "password=$PASS"; } >> "$GITHUB_OUTPUT"
 
+      # GitHub runners sometimes can't reach the VPS for a short while, which
+      # otherwise fails the job with "dial tcp ...:22: i/o timeout".
+      - name: Wait for SSH
+        env:
+          HOST: ${{ steps.server.outputs.host }}
+          PORT: ${{ steps.server.outputs.port }}
+        run: |
+          for i in $(seq 1 20); do
+            if timeout 10 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
+              echo "SSH port reachable (attempt $i)"; exit 0
+            fi
+            echo "SSH not reachable yet (attempt $i/20); retrying in 10s"; sleep 10
+          done
+          echo "::error::Cannot reach $HOST:$PORT from the GitHub runner. Check the VPS firewall (Hostinger panel) allows SSH from anywhere."
+          exit 1
+
       - name: Provision Let's Encrypt SSL
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -359,6 +391,7 @@ jobs:
     name: Verification & Smoke Test
     needs: [detect, ssl]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Verify Live Endpoints
         run: |
@@ -366,7 +399,9 @@ jobs:
           [ "$DOMAIN" = "example.com" ] && { echo "No real DOMAIN set; skipping."; exit 0; }
           FAILED=0
           check() {
-            if curl -fsSL -o /dev/null --retry 5 --retry-delay 5 --retry-all-errors "$1"; then
+            # Time limits so an unreachable site fails in about a minute
+            # instead of hanging for over two minutes per attempt.
+            if curl -fsSL -o /dev/null --connect-timeout 10 --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors "$1"; then
               echo "✔ $1"
             else
               echo "::error::✖ $1 is not responding"; FAILED=1
