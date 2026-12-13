@@ -104,6 +104,7 @@ const mapEvent = (e: any, currentUserId?: string, rsvps: any[] = [], timezone: s
     ...(e.description && { description: e.description }),
     ...(e.image && { image: e.image }),
     ...(e.onlineLink && { onlineLink: e.onlineLink }),
+    ...(e.locationMapLink && { locationMapLink: e.locationMapLink }),
     ...(e.isDraft !== undefined && { isDraft: e.isDraft }),
     ...(e.createdAt && { createdAt: e.createdAt }),
   };
@@ -257,10 +258,15 @@ const createEvent = async (payload: Partial<IEvent>) => {
 const updateEvent = async (id: string, payload: Partial<IEvent>) => {
   const before = await Event.findById(id).select('isDraft').lean();
   if (!before) throw new ApiError(StatusCodes.NOT_FOUND, 'Event not found');
-  if (payload.onlineLink === '') {
-    delete payload.onlineLink;
-    (payload as any).$unset = { onlineLink: 1 };
+  // An empty link means the admin removed it.
+  const unset: Record<string, 1> = {};
+  for (const key of ['onlineLink', 'locationMapLink'] as const) {
+    if (payload[key] === '') {
+      delete payload[key];
+      unset[key] = 1;
+    }
   }
+  if (Object.keys(unset).length) (payload as any).$unset = unset;
   const updated = await Event.findByIdAndUpdate(id, payload, { new: true }).populate('categoryId').lean();
   if (!updated) throw new ApiError(StatusCodes.NOT_FOUND, 'Event not found');
   const churchInfo = await ChurchInfo.findOne().lean();

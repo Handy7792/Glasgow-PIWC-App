@@ -57,6 +57,7 @@ import {
   Calendar,
   Plus,
 } from "lucide-react"
+import { isGoogleMapsLink, MAPS_LINK_ERROR } from "@/lib/maps-link"
 
 interface ChurchDetail {
   _id: string
@@ -198,6 +199,7 @@ export default function ChurchDetailPage() {
     date: new Date().toISOString().split("T")[0],
     time: "10:00 AM",
     location: "",
+    locationMapLink: "",
     description: "",
   })
 
@@ -631,6 +633,7 @@ export default function ChurchDetailPage() {
       date: new Date().toISOString().split("T")[0],
       time: "10:00 AM",
       location: church?.address || "Main Sanctuary",
+      locationMapLink: "",
       description: "",
     })
     setIsEventModalOpen(true)
@@ -644,6 +647,7 @@ export default function ChurchDetailPage() {
       date: evt.date ? new Date(evt.date).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
       time: evt.time || "10:00 AM",
       location: evt.location || "",
+      locationMapLink: evt.locationMapLink || "",
       description: evt.description || "",
     })
     setIsEventModalOpen(true)
@@ -652,11 +656,19 @@ export default function ChurchDetailPage() {
   const handleSaveEvent = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!church) return
+    const mapLink = eventForm.locationMapLink.trim()
+    if (mapLink && !isGoogleMapsLink(mapLink)) {
+      toast.error(MAPS_LINK_ERROR)
+      return
+    }
     try {
       setIsSavingEvent(true)
       const headers = { "x-church-id": church._id }
+      const { locationMapLink: _mapLink, ...fields } = eventForm
       const payload = {
-        ...eventForm,
+        ...fields,
+        // An empty link on edit removes it from the event.
+        ...(mapLink || editingEvent ? { locationMapLink: mapLink } : {}),
         church: church._id,
       }
 
@@ -2297,7 +2309,7 @@ export default function ChurchDetailPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Location *</Label>
+                <Label className="text-xs">Location name *</Label>
                 <Input
                   value={eventForm.location}
                   onChange={e => setEventForm({ ...eventForm, location: e.target.value })}
@@ -2306,6 +2318,20 @@ export default function ChurchDetailPage() {
                   className="text-xs"
                 />
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Google Maps link</Label>
+              <Input
+                type="url"
+                inputMode="url"
+                value={eventForm.locationMapLink}
+                onChange={e => setEventForm({ ...eventForm, locationMapLink: e.target.value })}
+                placeholder="https://maps.app.goo.gl/..."
+                className="text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Optional. In Google Maps, find the place, tap Share, copy the link and paste it here.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Description *</Label>

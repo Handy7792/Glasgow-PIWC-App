@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { apiFetch } from "@/lib/api"
 import { CalendarIcon, Clock, MapPinIcon, Loader2, ImageIcon } from "lucide-react"
 import { MediaPicker } from "@/components/media-picker"
+import { isGoogleMapsLink, MAPS_LINK_ERROR } from "@/lib/maps-link"
 
 export default function EventForm({ initialData = null, categories = [] }: { initialData?: any, categories?: any[] }) {
   const router = useRouter()
@@ -39,6 +40,7 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
   const [previewLocation, setPreviewLocation] = useState(initialData?.location || "")
   const [previewDescription, setPreviewDescription] = useState(initialData?.description || "")
   const [onlineLink, setOnlineLink] = useState(initialData?.onlineLink || "")
+  const [locationMapLink, setLocationMapLink] = useState(initialData?.locationMapLink || "")
   const isTeamsLink = /(^|\.)teams\.(microsoft|live)\.com/i.test((() => { try { return new URL(onlineLink.trim()).hostname } catch { return "" } })())
   const [previewImage, setPreviewImage] = useState(initialData?.image || "")
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false)
@@ -59,6 +61,12 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
       return
     }
 
+    const mapLink = locationMapLink.trim()
+    if (mapLink && !isGoogleMapsLink(mapLink)) {
+      toast.error(MAPS_LINK_ERROR)
+      return
+    }
+
     const payload = {
       title: formData.get("title") as string,
       categoryId: previewCategoryId,
@@ -69,6 +77,7 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
       image: previewImage,
       // An empty link on edit removes it from the event.
       ...(link || initialData ? { onlineLink: link } : {}),
+      ...(mapLink || initialData ? { locationMapLink: mapLink } : {}),
       isDraft: formData.get("isDraft") === "on",
     }
 
@@ -160,11 +169,11 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="location">Location</Label>
+              <Label htmlFor="location">Location name</Label>
               <Input 
                 id="location" 
                 name="location" 
-                placeholder="e.g. Room 204 or Zoom Link" 
+                placeholder="e.g. Stoneyburn Community Centre, Main St" 
                 value={previewLocation} 
                 onChange={e => setPreviewLocation(e.target.value)} 
                 required 
@@ -172,6 +181,22 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
             </div>
           </div>
           
+          <div className="space-y-2">
+            <Label htmlFor="locationMapLink">Google Maps link</Label>
+            <Input
+              id="locationMapLink"
+              name="locationMapLink"
+              type="url"
+              inputMode="url"
+              placeholder="https://maps.app.goo.gl/..."
+              value={locationMapLink}
+              onChange={e => setLocationMapLink(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              Optional. In Google Maps, find the place, tap Share, copy the link and paste it here. Members can tap the location in the app to open it.
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="onlineLink">Online meeting link (Microsoft Teams)</Label>
             <Input
@@ -341,6 +366,9 @@ export default function EventForm({ initialData = null, categories = [] }: { ini
                     <span className="text-white text-sm font-semibold mt-0.5">
                       {previewLocation || "Location"}
                     </span>
+                    {(locationMapLink.trim() || previewLocation.trim()) && (
+                      <span className="text-[11px] text-slate-400 mt-0.5">Tap to open in Maps</span>
+                    )}
                   </div>
                 </div>
 

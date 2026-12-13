@@ -45,6 +45,27 @@ class LinkLauncher {
         {'api': '1', 'query': address.trim()},
       ));
 
+  /// Words admins type when an event has no real place to show on a map.
+  static final _notAPlace = RegExp(
+    r'^(online( only)?|virtual|zoom|teams|microsoft teams|tba|tbc|tbd|n/?a|none|-+)$',
+    caseSensitive: false,
+  );
+
+  /// True when tapping the location can open Maps: there is a map link, or
+  /// the location name is a real place.
+  static bool canShowOnMap(String? name, String? mapLink) {
+    if (webUri(mapLink) != null) return true;
+    final text = name?.trim() ?? '';
+    return text.isNotEmpty && !_notAPlace.hasMatch(text);
+  }
+
+  /// Opens the admin's Google Maps link when there is one, otherwise
+  /// searches Maps for the location name.
+  static Future<void> openLocation(String? name, String? mapLink) {
+    if (webUri(mapLink) != null) return openWeb(mapLink);
+    return openMap(name ?? '');
+  }
+
   static Future<void> _open(Uri uri) async {
     try {
       if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;

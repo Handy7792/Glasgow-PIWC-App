@@ -212,6 +212,9 @@ class EventDetailsView extends GetView<EventDetailsController> {
                                   'LOCATION',
                                   event.location,
                                   primaryColor,
+                                  onTap: LinkLauncher.canShowOnMap(event.location, event.locationMapLink)
+                                      ? () => LinkLauncher.openLocation(event.location, event.locationMapLink)
+                                      : null,
                                 ),
                                 Divider(
                                   color: AppTheme.secondaryColor,
@@ -440,9 +443,10 @@ class EventDetailsView extends GetView<EventDetailsController> {
     IconData icon,
     String label,
     String value,
-    Color primaryColor,
-  ) {
-    return Padding(
+    Color primaryColor, {
+    VoidCallback? onTap,
+  }) {
+    final row = Padding(
       padding: EdgeInsets.all(16.w),
       child: Row(
         children: [
@@ -481,11 +485,34 @@ class EventDetailsView extends GetView<EventDetailsController> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (onTap != null) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Open in Maps',
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(
+              Icons.directions_rounded,
+              color: primaryColor,
+              size: 22.w,
+            ),
         ],
       ),
     );
+    if (onTap == null) return row;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: onTap, child: row),
+    );
   }
+
 }

@@ -317,6 +317,11 @@ export default function EventsDashboard() {
                                 Online link
                               </a>
                             )}
+                            {event.locationMapLink && (
+                              <a href={event.locationMapLink} target="_blank" rel="noopener noreferrer" className="block text-xs font-medium text-emerald-700 hover:underline">
+                                Open in Maps
+                              </a>
+                            )}
                           </TableCell>
                           <TableCell>
                             {event.isPast ? (

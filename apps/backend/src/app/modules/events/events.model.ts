@@ -25,6 +25,8 @@ const EventSchema = new Schema<IEvent>(
     image: { type: String },
     // Microsoft Teams (or other) meeting link for online / hybrid events
     onlineLink: { type: String, trim: true },
+    // Google Maps link for the event's location
+    locationMapLink: { type: String, trim: true },
     isDraft: { type: Boolean, default: false },
     sent_reminders: { type: [String], default: [] },
   },

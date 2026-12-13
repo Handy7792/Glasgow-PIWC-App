@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:handy/config/routes/app_pages.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import 'package:handy/data/models/events_model.dart';
+import 'package:handy/core/utils/link_launcher.dart';
 
 class EventCard extends StatelessWidget {
   final EventModel event;
@@ -17,6 +18,42 @@ class EventCard extends StatelessWidget {
     this.onTap,
     this.isPastEvent = false,
   });
+
+  /// The location line. When it can be shown on a map, tapping it opens Maps
+  /// instead of the event details.
+  Widget _buildLocationLine() {
+    final canOpenMap = LinkLauncher.canShowOnMap(event.location, event.locationMapLink);
+    final line = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.location_on,
+          color: canOpenMap ? AppTheme.primaryColor : AppTheme.white.withValues(alpha: 0.5),
+          size: 14.w,
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: Text(
+            event.hasOnlineLink ? '${event.location} · Online too' : event.location,
+            style: TextStyle(
+              color: AppTheme.white.withValues(alpha: 0.6),
+              fontSize: 13.sp,
+              decoration: canOpenMap ? TextDecoration.underline : null,
+              decorationColor: AppTheme.white.withValues(alpha: 0.4),
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+    if (!canOpenMap) return line;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => LinkLauncher.openLocation(event.location, event.locationMapLink),
+      child: Padding(padding: EdgeInsets.symmetric(vertical: 4.h), child: line),
+    );
+  }
 
   Color _getCategoryColor(String? colorHex) {
     if (colorHex == null || colorHex.isEmpty) {
@@ -118,28 +155,7 @@ class EventCard extends StatelessWidget {
                     ],
                   ),
                   SizedBox(height: 8.h),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.location_on,
-                        color: AppTheme.white.withValues(alpha: 0.5),
-                        size: 14.w,
-                      ),
-                      SizedBox(width: 8.w),
-                      Expanded(
-                        child: Text(
-                          event.hasOnlineLink ? '${event.location} · Online too' : event.location,
-                          style: TextStyle(
-                            color: AppTheme.white.withValues(alpha: 0.6),
-                            fontSize: 13.sp,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildLocationLine(),
                   SizedBox(height: 16.h),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

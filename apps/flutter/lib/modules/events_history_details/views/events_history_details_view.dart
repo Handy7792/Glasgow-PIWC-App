@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../controllers/events_history_details_controller.dart';
 import 'package:handy/config/themes/app_theme.dart';
 import 'package:handy/core/widgets/custom_gradient_header.dart';
+import 'package:handy/core/utils/link_launcher.dart';
 import '../../../core/widgets/shimmers/details_shimmer.dart';
 
 class EventsHistoryDetailsView extends GetView<EventsHistoryDetailsController> {
@@ -211,6 +212,9 @@ class EventsHistoryDetailsView extends GetView<EventsHistoryDetailsController> {
                                   'LOCATION',
                                   event.location,
                                   primaryColor,
+                                  onTap: LinkLauncher.canShowOnMap(event.location, event.locationMapLink)
+                                      ? () => LinkLauncher.openLocation(event.location, event.locationMapLink)
+                                      : null,
                                 ),
                                 Divider(
                                   color: AppTheme.secondaryColor,
@@ -303,9 +307,10 @@ class EventsHistoryDetailsView extends GetView<EventsHistoryDetailsController> {
     IconData icon,
     String label,
     String value,
-    Color primaryColor,
-  ) {
-    return Padding(
+    Color primaryColor, {
+    VoidCallback? onTap,
+  }) {
+    final row = Padding(
       padding: EdgeInsets.all(16.w),
       child: Row(
         children: [
@@ -344,11 +349,34 @@ class EventsHistoryDetailsView extends GetView<EventsHistoryDetailsController> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (onTap != null) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    'Open in Maps',
+                    style: TextStyle(
+                      color: primaryColor,
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          if (onTap != null)
+            Icon(
+              Icons.directions_rounded,
+              color: primaryColor,
+              size: 22.w,
+            ),
         ],
       ),
     );
+    if (onTap == null) return row;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: onTap, child: row),
+    );
   }
+
 }

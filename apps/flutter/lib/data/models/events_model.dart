@@ -38,6 +38,9 @@ class EventModel {
   /// Microsoft Teams (or other) meeting link for online / hybrid events.
   final String? onlineLink;
 
+  /// Google Maps link for the location, added by the church admin.
+  final String? locationMapLink;
+
   EventModel({
     required this.id,
     required this.title,
@@ -55,6 +58,7 @@ class EventModel {
     this.description,
     this.image,
     this.onlineLink,
+    this.locationMapLink,
   });
 
   bool get hasOnlineLink => onlineLink != null && onlineLink!.trim().isNotEmpty;
@@ -77,6 +81,7 @@ class EventModel {
       description: json['description'],
       image: json['image'],
       onlineLink: json['onlineLink'] is String ? json['onlineLink'] : null,
+      locationMapLink: json['locationMapLink'] is String ? json['locationMapLink'] : null,
     );
   }
 
@@ -97,6 +102,7 @@ class EventModel {
     String? description,
     String? image,
     String? onlineLink,
+    String? locationMapLink,
   }) {
     return EventModel(
       id: id ?? this.id,
@@ -115,6 +121,7 @@ class EventModel {
       description: description ?? this.description,
       image: image ?? this.image,
       onlineLink: onlineLink ?? this.onlineLink,
+      locationMapLink: locationMapLink ?? this.locationMapLink,
     );
   }
 }
