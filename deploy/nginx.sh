@@ -27,6 +27,14 @@ all_hosts() {
   true
 }
 
+# The folder Let's Encrypt downloads its check files from. Nginx (www-data)
+# must be able to read it, whatever umask the deploy shell has: certbot copies
+# this folder's permissions onto the files it creates.
+prepare_acme_root() {
+  mkdir -p "${ACME_ROOT}/.well-known/acme-challenge"
+  chmod 755 /var/www "${ACME_ROOT}" "${ACME_ROOT}/.well-known" "${ACME_ROOT}/.well-known/acme-challenge"
+}
+
 cert_exists() { [ -f "${CERT_DIR}/fullchain.pem" ] && [ -f "${CERT_DIR}/privkey.pem" ]; }
 
 # Nginx 1.25.1+ wants "http2 on;"; older versions only know "listen ... http2".
@@ -91,7 +99,7 @@ _site_server() {
 }
 
 write_site() {
-  mkdir -p "${ACME_ROOT}"
+  prepare_acme_root
   {
     echo "# Managed by deploy/nginx.sh: changes here are overwritten on deploy."
     if cert_exists; then

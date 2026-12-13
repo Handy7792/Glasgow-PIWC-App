@@ -33,9 +33,23 @@ if [ "$covered" = true ]; then
   echo "==> Certificate already covers: ${HOSTS[*]}"
 else
   echo "==> Requesting certificate for: ${HOSTS[*]}"
-  mkdir -p "${ACME_ROOT}"
   # Port 80 must serve the ACME challenge folder before certbot runs.
   write_site && reload_nginx
+
+  # Check that Nginx can serve a file from the challenge folder before asking
+  # Let's Encrypt, so a permission problem shows up clearly here.
+  probe="deploy-check-$$"
+  probe_file="${ACME_ROOT}/.well-known/acme-challenge/${probe}"
+  echo ok > "${probe_file}"; chmod 644 "${probe_file}"
+  for h in "${HOSTS[@]}"; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${h}" "http://127.0.0.1/.well-known/acme-challenge/${probe}" || true)"
+    echo "==> Challenge folder check for ${h}: HTTP ${code}"
+    if [ "${code}" != "200" ]; then
+      echo "!! Nginx cannot serve ${probe_file} for ${h}. Folder permissions:"
+      namei -l "${probe_file}" || ls -ld /var/www "${ACME_ROOT}" "${ACME_ROOT}/.well-known" "${ACME_ROOT}/.well-known/acme-challenge"
+    fi
+  done
+  rm -f "${probe_file}"
   args=()
   for h in "${HOSTS[@]}"; do args+=(-d "$h"); done
   certbot certonly --webroot -w "${ACME_ROOT}" \
